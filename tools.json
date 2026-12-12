@@ -38,5 +38,10 @@
     "name": "學術排版工具選單",
     "category": "排版工具",
     "url": "https://academic-typesetter-hf87ezloebvmtgzj4muhsj.streamlit.app/"
+  },
+  {
+    "name": "文章等級與超綱詞檢測系統",
+    "category": "華語教學",
+    "url": "https://articleadjustment-nn2jnc7k2y6ophtefvbv34.streamlit.app/"
   }
 ]
