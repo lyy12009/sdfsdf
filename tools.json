@@ -3,5 +3,10 @@
     "name": "NotebookLM影片邏輯鏈工具",
     "category": "影片生成",
     "url": "./notebooklm_story_scene.html"
+  },
+  {
+    "name": "華語教學HTML簡報成器",
+    "category": "教學簡報",
+    "url": "./HTML 簡報 Prompt 生成器.html"
   }
 ]
