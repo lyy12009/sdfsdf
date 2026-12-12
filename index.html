@@ -68,6 +68,29 @@ main { max-width:1100px;margin:auto;padding:30px 20px; }
   font-weight:650;
   margin-bottom:7px;
 }
+.radio-group {
+  display:flex;
+  flex-wrap:wrap;
+  gap:16px;
+  padding:10px 12px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:#fafbff;
+}
+.radio-option {
+  display:flex !important;
+  align-items:center;
+  gap:8px;
+  margin:0 !important;
+  font-weight:500 !important;
+  cursor:pointer;
+}
+.radio-option input[type="radio"] {
+  width:auto;
+  margin:0;
+  padding:0;
+  cursor:pointer;
+}
 input,select {
   width:100%;
   padding:11px 12px;
@@ -111,12 +134,20 @@ input:focus,select:focus {
   border:1px solid var(--border);
   box-shadow:0 5px 20px #0f172a08;
   transition:.2s;
+  display:flex;
+  flex-direction:column;
 }
 .card:hover {
   transform:translateY(-3px);
   box-shadow:0 12px 25px #0f172a16;
 }
-.card h3 { margin:13px 0;overflow-wrap:anywhere; }
+.card h3 { margin:13px 0;overflow-wrap:anywhere;flex:1; }
+.tags {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  align-items:center;
+}
 .tag {
   display:inline-block;
   padding:5px 10px;
@@ -124,6 +155,10 @@ input:focus,select:focus {
   color:#4338ca;
   border-radius:30px;
   font-size:.8rem;
+}
+.tag-external {
+  background:#ecfeff;
+  color:#0e7490;
 }
 .open-link {
   display:block;
@@ -170,16 +205,22 @@ input:focus,select:focus {
 }
 .admin-item-info { min-width:0; }
 .admin-item-info strong { display:block;overflow-wrap:anywhere; }
-.admin-item-info small { color:var(--muted); }
+.admin-item-info small { color:var(--muted);overflow-wrap:anywhere; }
 .admin-item-actions {
   display:flex;
   flex-wrap:wrap;
   gap:7px;
   flex-shrink:0;
 }
-.admin-item-actions button {
+.admin-item-actions button,
+.admin-item-actions a {
   padding:8px 11px;
   font-size:.86rem;
+  border-radius:9px;
+  text-decoration:none;
+  font-weight:600;
+  display:inline-flex;
+  align-items:center;
 }
 .form-title {
   display:flex;
@@ -237,7 +278,7 @@ footer {
 
   <p class="help">
     管理者可在此新增、編輯及刪除教學工具。
-    操作會直接修改 GitHub Repository。
+    本地 HTML 操作會修改目前 GitHub Repository；外部連結（Streamlit Cloud 等）只會更新 tools.json。
   </p>
 
   <div class="field">
@@ -294,6 +335,23 @@ footer {
   </div>
 
   <div class="field">
+    <label>工具類型</label>
+    <div class="radio-group">
+      <label class="radio-option">
+        <input type="radio" name="toolType" value="file" checked>
+        📄 上傳 HTML 檔案
+      </label>
+      <label class="radio-option">
+        <input type="radio" name="toolType" value="external">
+        ☁️ 外部連結（Streamlit Cloud 等）
+      </label>
+    </div>
+    <p id="typeHelp" class="help hidden">
+      編輯時不可切換工具類型；如需轉換類型，請刪除後重新新增。
+    </p>
+  </div>
+
+  <div class="field">
     <label for="toolName">工具名稱</label>
     <input id="toolName" placeholder="例如：NotebookLM影片邏輯鏈工具">
   </div>
@@ -305,12 +363,30 @@ footer {
     <datalist id="categoryList"></datalist>
   </div>
 
-  <div class="field">
+  <div id="fileField" class="field">
     <label for="htmlFile">HTML 檔案</label>
     <input id="htmlFile" type="file"
            accept=".html,text/html">
     <p id="fileHelp" class="help">
       新增工具時必須選擇 HTML 檔案。
+    </p>
+  </div>
+
+  <div id="externalUrlField" class="field hidden">
+    <label for="externalUrl">外部工具網址（限 https://）</label>
+    <input id="externalUrl" type="url"
+           placeholder="https://your-app.streamlit.app">
+    <p class="help">
+      請填入已發佈的網址，送出時不會上傳檔案，只會寫入 tools.json。
+    </p>
+  </div>
+
+  <div id="repoUrlField" class="field hidden">
+    <label for="repoUrl">GitHub Repo 連結（選填，僅後台顯示）</label>
+    <input id="repoUrl" type="url"
+           placeholder="https://github.com/username/repo">
+    <p class="help">
+      填寫後可在下方管理列表一鍵跳回該專案修改程式碼。
     </p>
   </div>
 
@@ -326,7 +402,7 @@ footer {
 
   <h3>📋 已有工具管理</h3>
   <p class="help">
-    可修改工具名稱、分類，或刪除不再使用的工具。
+    可修改工具名稱、分類、網址或刪除不再使用的工具。刪除外部連結僅移除清單紀錄，不會刪除其他 Repo 檔案。
   </p>
 
   <div id="adminToolList" class="admin-list">
@@ -382,13 +458,50 @@ let busy = false;
 let editingUrl = null;
 
 /* ========================================
-   二、畫面狀態
+   二、畫面狀態與驗證
 ======================================== */
 
 function setStatus(message,type="info") {
   const el = $("status");
   el.textContent = message;
   el.className = "status " + type;
+}
+
+function getSelectedType() {
+  const checked = document.querySelector('input[name="toolType"]:checked');
+  return checked ? checked.value : "file";
+}
+
+function setSelectedType(type) {
+  const target = document.querySelector(
+    `input[name="toolType"][value="${type}"]`
+  );
+  if (target) target.checked = true;
+  updateFormMode();
+}
+
+function setTypeDisabled(disabled) {
+  document.querySelectorAll('input[name="toolType"]').forEach(el => {
+    el.disabled = disabled;
+  });
+  $("typeHelp").classList.toggle("hidden", !disabled);
+}
+
+function updateFormMode() {
+  const type = getSelectedType();
+  const isExternal = type === "external";
+
+  $("fileField").classList.toggle("hidden", isExternal);
+  $("externalUrlField").classList.toggle("hidden", !isExternal);
+  $("repoUrlField").classList.toggle("hidden", !isExternal);
+
+  if (editingUrl) {
+    $("submitTool").textContent = "💾 儲存修改";
+  } else {
+    $("submitTool").textContent = isExternal
+      ? "🔗 新增外部連結"
+      : "🚀 上傳並新增";
+  }
 }
 
 function getConfig() {
@@ -455,7 +568,17 @@ function githubUrl(c,path) {
     "/contents/" + encodePath(path);
 }
 
-function validUrl(url) {
+function validExternalUrl(url) {
+  if (typeof url !== "string") return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function validLocalHtmlUrl(url) {
   if (typeof url !== "string") return false;
   if (!url.startsWith("./")) return false;
 
@@ -467,9 +590,26 @@ function validUrl(url) {
          filename.toLowerCase() !== "index.html";
 }
 
+function validUrl(url) {
+  return validLocalHtmlUrl(url) || validExternalUrl(url);
+}
+
+function isExternalUrl(url) {
+  return validExternalUrl(url);
+}
+
+function isStreamlitUrl(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === "streamlit.app" || host.endsWith(".streamlit.app");
+  } catch {
+    return false;
+  }
+}
+
 function getFilename(url) {
-  if (!validUrl(url)) {
-    throw new Error("工具網址格式不合法。");
+  if (!validLocalHtmlUrl(url)) {
+    throw new Error("本地 HTML 檔案網址格式不合法。");
   }
   return url.slice(2);
 }
@@ -486,6 +626,31 @@ function validateFilename(name) {
   if (name.toLowerCase() === "index.html" ||
       name.toLowerCase() === "tools.json") {
     throw new Error("不能使用系統保留檔名。");
+  }
+}
+
+function validateToolItem(item, indexLabel) {
+  if (
+    !item ||
+    typeof item.name !== "string" ||
+    !item.name.trim() ||
+    typeof item.category !== "string" ||
+    !item.category.trim() ||
+    !validUrl(item.url)
+  ) {
+    throw new Error(
+      `tools.json ${indexLabel}資料格式錯誤，請檢查名稱、分類及網址。`
+    );
+  }
+
+  if (
+    item.repoUrl !== undefined &&
+    item.repoUrl !== "" &&
+    !validExternalUrl(item.repoUrl)
+  ) {
+    throw new Error(
+      `tools.json ${indexLabel}的 repoUrl 格式錯誤（須為 https:// 網址）。`
+    );
   }
 }
 
@@ -613,17 +778,8 @@ async function getManifest(c) {
     throw new Error("tools.json 格式錯誤，必須是 JSON 陣列。");
   }
 
-  for (const item of list) {
-    if (!item ||
-        typeof item.name !== "string" ||
-        !item.name.trim() ||
-        typeof item.category !== "string" ||
-        !item.category.trim() ||
-        !validUrl(item.url)) {
-      throw new Error(
-        "tools.json 含有不合法的工具資料，請先修復清單。"
-      );
-    }
+  for (let i = 0; i < list.length; i++) {
+    validateToolItem(list[i], `第 ${i + 1} 筆`);
   }
 
   return {
@@ -672,25 +828,10 @@ async function loadTools() {
         throw new Error("tools.json 格式錯誤：必須是 JSON 陣列。");
       }
 
-      // 嚴格驗證每一筆工具資料
       for (let i = 0; i < data.length; i++) {
-        const item = data[i];
-
-        if (
-          !item ||
-          typeof item.name !== "string" ||
-          !item.name.trim() ||
-          typeof item.category !== "string" ||
-          !item.category.trim() ||
-          !validUrl(item.url)
-        ) {
-          throw new Error(
-            `tools.json 第 ${i + 1} 筆資料格式錯誤，請檢查名稱、分類及網址。`
-          );
-        }
+        validateToolItem(data[i], `第 ${i + 1} 筆`);
       }
 
-      // 全部通過才載入
       tools = data;
     }
 
@@ -754,24 +895,41 @@ function renderPublic() {
       grid.className = "grid";
 
       grouped.get(category).forEach(tool => {
+        const external = isExternalUrl(tool.url);
+
         const card = document.createElement("article");
         card.className = "card";
+
+        const tags = document.createElement("div");
+        tags.className = "tags";
 
         const tag = document.createElement("span");
         tag.className = "tag";
         tag.textContent = category;
+        tags.appendChild(tag);
+
+        if (external) {
+          const extTag = document.createElement("span");
+          extTag.className = "tag tag-external";
+          extTag.textContent = isStreamlitUrl(tool.url)
+            ? "☁️ Streamlit"
+            : "🔗 外部連結";
+          tags.appendChild(extTag);
+        }
 
         const title = document.createElement("h3");
         title.textContent = tool.name;
 
         const link = document.createElement("a");
         link.className = "open-link";
-        link.href = "./" + encodeURIComponent(tool.url.slice(2));
+        link.href = external
+          ? tool.url
+          : "./" + encodeURIComponent(tool.url.slice(2));
         link.textContent = "開啟工具 →";
         link.target = "_blank";
         link.rel = "noopener noreferrer";
 
-        card.append(tag,title,link);
+        card.append(tags,title,link);
         grid.appendChild(card);
       });
 
@@ -796,6 +954,8 @@ function renderAdminList() {
   }
 
   tools.forEach(tool => {
+    const external = isExternalUrl(tool.url);
+
     const item = document.createElement("div");
     item.className = "admin-item";
 
@@ -807,12 +967,23 @@ function renderAdminList() {
 
     const detail = document.createElement("small");
     detail.textContent =
+      (external ? "[外部] " : "[本地] ") +
       tool.category + " · " + tool.url;
 
     info.append(name,detail);
 
     const actions = document.createElement("div");
     actions.className = "admin-item-actions";
+
+    if (tool.repoUrl && validExternalUrl(tool.repoUrl)) {
+      const repoLink = document.createElement("a");
+      repoLink.className = "secondary";
+      repoLink.href = tool.repoUrl;
+      repoLink.target = "_blank";
+      repoLink.rel = "noopener noreferrer";
+      repoLink.textContent = "📦 Repo";
+      actions.appendChild(repoLink);
+    }
 
     const edit = document.createElement("button");
     edit.className = "secondary";
@@ -892,10 +1063,10 @@ async function refreshAdmin() {
 }
 
 /* ========================================
-   九、新增工具
+   九、新增工具（本地 HTML / 外部連結）
 ======================================== */
 
-async function addTool(c,name,category,file) {
+async function addLocalTool(c,name,category,file) {
   validateFilename(file.name);
 
   if (file.size > 10 * 1024 * 1024) {
@@ -949,10 +1120,42 @@ async function addTool(c,name,category,file) {
   } catch(e) {
     throw new Error(
       "HTML 已上傳，但 tools.json 更新失敗。\n" +
-      "請使用修復清單功能或手動補入資料。\n" +
+      "請手動補入 tools.json 資料。\n" +
       e.message
     );
   }
+
+  return manifest.list;
+}
+
+async function addExternalTool(c,name,category,url,repoUrl) {
+  if (!validExternalUrl(url)) {
+    throw new Error("外部工具網址必須是以 https:// 開頭的合法網址。");
+  }
+
+  if (repoUrl && !validExternalUrl(repoUrl)) {
+    throw new Error("GitHub Repo 連結必須是以 https:// 開頭的合法網址。");
+  }
+
+  const manifest = await getManifest(c);
+
+  if (manifest.list.some(t => t.url === url)) {
+    throw new Error("工具清單已有相同的網址。");
+  }
+
+  const item = { name, category, url };
+  if (repoUrl) item.repoUrl = repoUrl;
+
+  manifest.list.push(item);
+
+  setStatus("正在更新 tools.json...");
+
+  await saveManifest(
+    c,
+    manifest.list,
+    manifest.sha,
+    "Add external tool: " + name
+  );
 
   return manifest.list;
 }
@@ -965,20 +1168,27 @@ function startEdit(url) {
   const tool = tools.find(t => t.url === url);
   if (!tool) return;
 
+  const external = isExternalUrl(tool.url);
+
   editingUrl = url;
+
+  setSelectedType(external ? "external" : "file");
+  setTypeDisabled(true);
 
   $("toolName").value = tool.name;
   $("category").value = tool.category;
-
   $("htmlFile").value = "";
+  $("externalUrl").value = external ? tool.url : "";
+  $("repoUrl").value = tool.repoUrl || "";
 
   $("formTitle").textContent = "✏️ 編輯工具";
-  $("submitTool").textContent = "💾 儲存修改";
   $("cancelEdit").classList.remove("hidden");
 
   $("fileHelp").textContent =
     "若要更換 HTML 內容，請選擇新的 HTML 檔案；" +
     "不選檔案則只修改名稱及分類。";
+
+  updateFormMode();
 
   $("toolName").scrollIntoView({
     behavior:"smooth",
@@ -992,16 +1202,22 @@ function resetForm() {
   $("toolName").value = "";
   $("category").value = "";
   $("htmlFile").value = "";
+  $("externalUrl").value = "";
+  $("repoUrl").value = "";
+
+  setTypeDisabled(false);
+  setSelectedType("file");
 
   $("formTitle").textContent = "➕ 新增工具";
-  $("submitTool").textContent = "🚀 上傳並新增";
   $("cancelEdit").classList.add("hidden");
 
   $("fileHelp").textContent =
     "新增工具時必須選擇 HTML 檔案。";
+
+  updateFormMode();
 }
 
-async function editTool(c,name,category,file) {
+async function editLocalTool(c,name,category,file) {
   const manifest = await getManifest(c);
 
   const index = manifest.list.findIndex(
@@ -1014,8 +1230,7 @@ async function editTool(c,name,category,file) {
     );
   }
 
-  const oldUrl = editingUrl;
-  const filename = getFilename(oldUrl);
+  const filename = getFilename(editingUrl);
 
   if (file) {
     if (file.size > 10 * 1024 * 1024) {
@@ -1059,6 +1274,61 @@ async function editTool(c,name,category,file) {
   return manifest.list;
 }
 
+async function editExternalTool(c,name,category,newUrl,repoUrl) {
+  if (!validExternalUrl(newUrl)) {
+    throw new Error("外部工具網址必須是以 https:// 開頭的合法網址。");
+  }
+
+  if (repoUrl && !validExternalUrl(repoUrl)) {
+    throw new Error("GitHub Repo 連結必須是以 https:// 開頭的合法網址。");
+  }
+
+  const manifest = await getManifest(c);
+
+  const index = manifest.list.findIndex(
+    t => t.url === editingUrl
+  );
+
+  if (index === -1) {
+    throw new Error(
+      "GitHub 工具清單中找不到原始工具，請重新整理。"
+    );
+  }
+
+  if (
+    newUrl !== editingUrl &&
+    manifest.list.some((t,i) => i !== index && t.url === newUrl)
+  ) {
+    throw new Error("工具清單已有相同的網址。");
+  }
+
+  const updated = {
+    ...manifest.list[index],
+    name,
+    category,
+    url:newUrl
+  };
+
+  if (repoUrl) {
+    updated.repoUrl = repoUrl;
+  } else {
+    delete updated.repoUrl;
+  }
+
+  manifest.list[index] = updated;
+
+  setStatus("正在更新 tools.json...");
+
+  await saveManifest(
+    c,
+    manifest.list,
+    manifest.sha,
+    "Edit external tool: " + name
+  );
+
+  return manifest.list;
+}
+
 /* ========================================
    十一、刪除工具
 ======================================== */
@@ -1069,17 +1339,27 @@ async function removeTool(url) {
   const tool = tools.find(t => t.url === url);
   if (!tool) return;
 
-  const confirmed = confirm(
-    "確定要刪除這個工具嗎？\n\n" +
-    "名稱：" + tool.name + "\n" +
-    "檔案：" + url + "\n\n" +
-    "此操作會：\n" +
-    "1. 從 tools.json 移除紀錄\n" +
-    "2. 刪除 GitHub 上的 HTML 檔案\n\n" +
-    "此操作無法直接復原。"
-  );
+  const external = isExternalUrl(url);
 
-  if (!confirmed) return;
+  const message = external
+    ? (
+        "確定要移除這個外部連結嗎？\n\n" +
+        "名稱：" + tool.name + "\n" +
+        "網址：" + url + "\n\n" +
+        "此操作只會從 tools.json 移除紀錄，" +
+        "不會刪除你的 GitHub Repo 或 Streamlit 網站。"
+      )
+    : (
+        "確定要刪除這個工具嗎？\n\n" +
+        "名稱：" + tool.name + "\n" +
+        "檔案：" + url + "\n\n" +
+        "此操作會：\n" +
+        "1. 從 tools.json 移除紀錄\n" +
+        "2. 刪除 GitHub 上的 HTML 檔案\n\n" +
+        "此操作無法直接復原。"
+      );
+
+  if (!confirm(message)) return;
 
   busy = true;
 
@@ -1096,9 +1376,6 @@ async function removeTool(url) {
       throw new Error("工具清單中已找不到這筆資料。");
     }
 
-    const filename = getFilename(url);
-
-    // 先更新清單，避免留下失效的公開連結
     manifest.list.splice(index,1);
 
     setStatus("正在從 tools.json 移除工具...");
@@ -1113,25 +1390,34 @@ async function removeTool(url) {
     tools = manifest.list;
     renderAll();
 
-    // 再刪除實體 HTML
-    setStatus("清單已更新，正在刪除 HTML 檔案...");
+    if (!external) {
+      const filename = getFilename(url);
 
-    const html = await getGitFile(c,filename);
+      setStatus("清單已更新，正在刪除 HTML 檔案...");
 
-    if (html) {
-      await deleteGitFile(
-        c,
-        filename,
-        html.sha,
-        "Delete tool: " + tool.name
+      const html = await getGitFile(c,filename);
+
+      if (html) {
+        await deleteGitFile(
+          c,
+          filename,
+          html.sha,
+          "Delete tool: " + tool.name
+        );
+      }
+
+      setStatus(
+        "✅ 已刪除工具：" + tool.name +
+        "\n工具清單及 HTML 檔案均已更新。",
+        "ok"
+      );
+    } else {
+      setStatus(
+        "✅ 已從清單移除外部工具：" + tool.name +
+        "\n（未更動其他 GitHub Repository）",
+        "ok"
       );
     }
-
-    setStatus(
-      "✅ 已刪除工具：" + tool.name +
-      "\n工具清單及 HTML 檔案均已更新。",
-      "ok"
-    );
 
     if (editingUrl === url) resetForm();
 
@@ -1161,7 +1447,10 @@ async function submitTool() {
 
     const name = $("toolName").value.trim();
     const category = $("category").value.trim();
+    const type = getSelectedType();
     const file = $("htmlFile").files[0];
+    const externalUrl = $("externalUrl").value.trim();
+    const repoUrl = $("repoUrl").value.trim();
 
     if (!name || !category) {
       throw new Error("請填寫工具名稱及分類。");
@@ -1172,9 +1461,13 @@ async function submitTool() {
     }
 
     if (editingUrl) {
-      setStatus("正在編輯工具...");
-
-      tools = await editTool(c,name,category,file);
+      if (isExternalUrl(editingUrl)) {
+        setStatus("正在編輯外部連結工具...");
+        tools = await editExternalTool(c,name,category,externalUrl,repoUrl);
+      } else {
+        setStatus("正在編輯本地 HTML 工具...");
+        tools = await editLocalTool(c,name,category,file);
+      }
 
       setStatus(
         "✅ 工具修改成功！\n" +
@@ -1183,14 +1476,30 @@ async function submitTool() {
         "ok"
       );
 
+    } else if (type === "external") {
+      if (!externalUrl) {
+        throw new Error("請填寫外部工具網址（https://...）。");
+      }
+
+      setStatus("正在檢查網址及更新工具清單...");
+      tools = await addExternalTool(c,name,category,externalUrl,repoUrl);
+
+      setStatus(
+        "✅ 新增外部連結成功！\n" +
+        "名稱：" + name +
+        "\n分類：" + category +
+        "\n網址：" + externalUrl +
+        "\n\n請等待 GitHub Pages 部署完成。",
+        "ok"
+      );
+
     } else {
       if (!file) {
-        throw new Error("新增工具時必須選擇 HTML 檔案。");
+        throw new Error("新增本地工具時必須選擇 HTML 檔案。");
       }
 
       setStatus("正在檢查檔案及工具清單...");
-
-      tools = await addTool(c,name,category,file);
+      tools = await addLocalTool(c,name,category,file);
 
       setStatus(
         "✅ 新增工具成功！\n" +
@@ -1216,6 +1525,10 @@ async function submitTool() {
 /* ========================================
    十三、事件綁定
 ======================================== */
+
+document.querySelectorAll('input[name="toolType"]').forEach(el => {
+  el.addEventListener("change", updateFormMode);
+});
 
 $("adminToggle").addEventListener("click",() => {
   $("adminPanel").classList.toggle("hidden");
@@ -1272,6 +1585,7 @@ $("categoryFilter").addEventListener("change",renderPublic);
    十四、啟動
 ======================================== */
 
+updateFormMode();
 loadConfig();
 loadTools();
 
