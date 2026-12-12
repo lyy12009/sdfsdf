@@ -68,5 +68,10 @@
     "name": "研究-生詞題庫生成系統",
     "category": "華語教學",
     "url": "https://vocabresearch-integration.streamlit.app/"
+  },
+  {
+    "name": "生詞題庫生成系統",
+    "category": "華語教學",
+    "url": "https://vk9kepi2jj8tps2punpmbd.streamlit.app/"
   }
 ]
