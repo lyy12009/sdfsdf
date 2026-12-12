@@ -43,5 +43,10 @@
     "name": "文章等級與超綱詞檢測系統",
     "category": "華語教學",
     "url": "https://articleadjustment-nn2jnc7k2y6ophtefvbv34.streamlit.app/"
+  },
+  {
+    "name": "華語教學簡報 PPTX 可視化生成與校對系統",
+    "category": "教學簡報",
+    "url": "https://dangdaiteachingslide-aanf6cxbuynn3ehfmzw5xt.streamlit.app/"
   }
 ]
