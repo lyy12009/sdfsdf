@@ -13,5 +13,10 @@
     "name": "NotebookLM 簡報 Prompt Generator",
     "category": "聖經簡報",
     "url": "./NotebookLM_Sermon_Prompt_Generator_v2.1.html"
+  },
+  {
+    "name": "詞彙語法表徵圖/影片生成器",
+    "category": "華語教學",
+    "url": "./hua_yu_visual_prompt_helper_v0.3.html"
   }
 ]
