@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>華語語法備課助手｜新手教師版</title><style>
+:root{--ink:#183839;--teal:#096b64;--line:#d8e3df;--paper:#fff;--muted:#566d6b}*{box-sizing:border-box}body{margin:0;background:#f2f5f1;color:var(--ink);font:16px/1.7 system-ui,"Microsoft JhengHei",sans-serif}header{background:#183f3d;color:white;padding:34px max(24px,calc((100vw - 1180px)/2))}header small{color:#a8d8c9;letter-spacing:2px}h1{font-size:30px;margin:8px 0}header p{margin:0;color:#d7e8e1}main{max-width:1180px;margin:24px auto;padding:0 20px}.steps{display:flex;gap:12px;margin-bottom:20px}.steps span{background:#e3ece5;border-radius:8px;padding:10px 16px;flex:1}.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:24px}h2{font-size:21px;margin:0 0 10px}h3{font-size:17px}label{display:block;font-weight:650;margin-top:16px}input,textarea,select{width:100%;padding:11px;border:1px solid #b8cbc5;border-radius:7px;background:white;color:var(--ink);font:inherit}textarea{resize:vertical;min-height:100px}input:focus,textarea:focus,select:focus{outline:3px solid #b5dfcd}small,.hint{font-size:14px;color:var(--muted)}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}button{border:1px solid #b8cbc5;background:#fff;color:var(--ink);border-radius:8px;padding:10px 16px;font:inherit;cursor:pointer}button.primary{background:var(--teal);color:white;border-color:var(--teal)}button:hover{filter:brightness(.95)}details{margin-top:20px;border-top:1px solid var(--line);padding-top:15px}summary{cursor:pointer;font-weight:bold}#output{min-height:540px;font:14px/1.8 ui-monospace,"Microsoft JhengHei",monospace;background:#f8faf7}#status{min-height:28px;color:var(--teal);margin-top:10px}.note{background:#edf4ed;padding:12px 16px;border-radius:8px;font-size:14px}footer{font-size:13px;color:var(--muted);padding:20px 0} @media(max-width:850px){.grid{grid-template-columns:1fr}.steps{flex-direction:column}header{padding:24px}h1{font-size:25px}}
+</style></head><body><header><small>TBCL · 新手／實習教師</small><h1>華語語法備課助手</h1><p>先理解語法，再把理解轉成教學。兩項基本輸入，即可建立結構式提示詞。</p></header><main><div class="steps"><span>① 輸入語法點與例句</span><span>② 產生並複製提示詞</span><span>③ 貼至 AI，取得解析與教學設計</span></div><div class="grid"><section class="card"><h2>建立備課提示詞</h2><div class="hint">本工具產生提示詞；語法解釋與教學設計由您選用的 AI 回覆。未內建 TBCL 資料庫。</div><form id="form"><label for="grammar">目標語法點 <small>必填</small></label><input id="grammar" required placeholder="例如：太……了"><label for="example">教材例句 <small>建議填寫</small></label><textarea id="example" placeholder="請貼上課本例句；必要時加入前後對話，以限定本課用法。"></textarea><div class="row"><div><label for="level">學生程度 <small>選填</small></label><input id="level" placeholder="例如：初級／TBCL 第 2 級"></div><div><label for="scope">本次欲教的用法 <small>選填</small></label><input id="scope" placeholder="留白時依教材例句分析"></div></div><label for="detail">輸出詳細程度</label><select id="detail"><option value="core">核心版：解釋完整，活動精簡</option><option value="full">詳解版：增加對比、誤用與操作細節</option></select><details><summary>其他教學條件（選填）</summary><div class="row"><div><label for="code">TBCL 編號／級別</label><input id="code" placeholder="依您掌握的資料填寫"></div><div><label for="book">教材冊課</label><input id="book" placeholder="教材名稱、冊別、課次"></div><div><label for="language">學生母語</label><input id="language" placeholder="未提供時不分析特定母語"></div><div><label for="classroom">人數／時間／設備</label><input id="classroom" placeholder="例如：20 人、30 分鐘、有投影機"></div></div><label for="vocabulary">已學詞彙</label><textarea id="vocabulary" placeholder="可直接貼上清單。"></textarea><label for="known">已學語法</label><textarea id="known" placeholder="用於控制例句與活動的難度。"></textarea><label for="needs">其他需求／補充資料</label><textarea id="needs" placeholder="例如：需要白板活動、課堂指導語，或貼上官方語法說明。"></textarea></details><div class="actions"><button class="primary" type="submit">產生提示詞</button><button id="sample" type="button">載入示範</button><button id="clear" type="button">清空</button></div><label style="font-weight:normal;font-size:14px"><input id="remember" type="checkbox" style="width:auto"> 在此瀏覽器記住輸入（共用電腦建議不要勾選）</label></form></section><section class="card"><h2>可複製的結構式提示詞</h2><p class="hint">輸出固定先呈現「語法點解釋」，再呈現「教學設計」。您可在下方直接修改提示詞。</p><textarea id="output" aria-label="產生的提示詞" placeholder="填入左側資料，再按「產生提示詞」。"></textarea><div class="actions"><button class="primary" id="copy">複製提示詞</button><button id="download">下載 TXT</button></div><div id="status" role="status" aria-live="polite"></div><div class="note"><strong>使用步驟</strong><br>複製後，貼入您使用的 ChatGPT 或其他 AI 對話工具。閱讀回覆時，先確認用法與教材例句一致，再採用教學活動。AI 回覆中的待確認事項須另行核對。</div><details><summary>此工具的輸出架構</summary><h3>第一部分｜語法點解釋</h3><p>範圍 → 形式 → 意義 → 功能 → 語境 → 限制與辨析</p><h3>第二部分｜語法教學設計</h3><p>目標 → 導入 → 理解確認 → 操練 → 溝通應用 → 檢核 → 教師提醒</p><p class="hint">沒有例句時，提示詞要求 AI 先辨識可能用法及待確認範圍；不把其中一種用法當成教材既定內容。</p></details></section></div><footer>依據本次討論整理設計 · v1.0 · 單一 HTML，無須安裝；本頁不連線傳送輸入資料。</footer></main><script>
+'use strict';
+const ids=['grammar','example','level','scope','detail','code','book','language','classroom','vocabulary','known','needs'];
+const el=id=>document.getElementById(id);const storageKey='tbcl-grammar-tool-v1';
+function message(s){el('status').textContent=s;}
+function persist(){try{if(el('remember').checked){const data={};ids.forEach(k=>data[k]=el(k).value);localStorage.setItem(storageKey,JSON.stringify(data));}else localStorage.removeItem(storageKey);}catch(e){message('瀏覽器未允許儲存；仍可產生及複製提示詞。');}}
+function build(){const v={};ids.forEach(k=>v[k]=el(k).value.trim());const fields=[['目標語法點',v.grammar],['教材例句與前後文',v.example],['學生程度',v.level],['本次欲教的用法',v.scope],['TBCL 編號與級別',v.code],['教材冊課',v.book],['學生母語',v.language],['人數／時間／設備',v.classroom],['已學詞彙',v.vocabulary],['已學語法',v.known],['其他需求或提供資料',v.needs]].map(([k,val])=>'【'+k+'】\n'+(val||'（未提供）')).join('\n\n');
+return `# 任務：為新手／實習教師解析華語語法並設計教學
+你是一位熟悉臺灣華語教學的教學語法專家。請先協助教師理解目標語法，再將分析轉為具體教學設計。使用臺灣通行的繁體中文、詞彙及生活情境。
+
+## 輸入資料
+${fields}
+
+## 分析規則
+1. 優先依據提供資料，先判斷教材例句所代表的用法。資料矛盾時，指出矛盾並暫停受影響的分析。不得自行填補 TBCL 編號、級別或官方說明。
+2. 缺少教材例句或用法不明時，列出待確認的用法範圍；若仍提供示例方案，須標明「暫擬教學用法，待教師確認」，不得當成教材既定內容。缺少學生程度時，先完成語法解析，並將教學設計的程度適用性標為待確認。
+3. 區分「依據提供資料整理」「經查證的語法說明」「本次生成的教學建議與例句」。需要來源支持的說法不得憑空生成。若能查閱外部資料，优先使用 TBCL 官方及可靠語法資料，提供可核對來源與連結，盡可能用 APA 格式；若無法查證，標示「尚未查證」。不得捏造文獻或研究結論。
+4. 教師端必要術語附白話解釋；学生端依程度使用簡明公式、例句與情境，不將去術語化解讀為全面禁止術語。
+5. 不強制生成否定式、疑問式或所有變化。只列與本次用法相關的形式，說明變化是否改變意義或功能。
+6. 只把確定錯誤標成 ❌；區分結構錯誤、語意不合、語境不適切、其他用法及尚待確認。不得把少見或超出本課範圍直接判錯。
+7. 未提供母語時不推定學生母語；無可靠依據時，不把學習困難歸因於母語遷移。即使提供母語，未查證的歸因也須標成待確認假設。
+8. 例句、課堂指導語優先使用已學內容，必要新內容另列。未提供清單時，標明「尚無法核對已學範圍」，不可宣稱全部已學。自擬例句須自然，具備足夠語境，保留疑義而不強作規則。
+9. 教學設計必須承接前面的語法分析，每個步驟附一句教學目的。缺少人數、時間、設備時，可提出有明確適用條件的建議，不把設定當成既有資料。
+10. ${v.detail==='full'?'採詳解版：提供必要的用法對比、誤用辨析及完整操作細節；仍只處理本次目標用法，不羅列不相關延伸。':'採核心版：解釋足以支援新手教師理解；每種活動提供一個可操作方案及適量示範，不重複解說，不羅列所有延伸用法。'}
+
+# 第一部分：語法點解釋——先讓教師理解
+## 1. 本次用法與範圍
+說明本次處理的用法、判斷依據及仍待確認的資料。區分本次必教與可延後內容。
+## 2. 形式
+提供「教師理解版」的成分、位置、必要條件與搭配限制，以及「學生板書版」的簡明公式、符號說明與對應例句。只列有必要且適用的否定／疑問變化。無法用單一公式涵蓋時，按條件分列。
+## 3. 意義
+以白話解釋本次用法表達什麼，及理解所需前提。需要時用自然的對比句辨析，不勉強製造差異。
+## 4. 功能
+用一句話說明學生可用它達成的溝通目的，再說明對話中的作用。語氣、態度及人際效果須說明語境条件，不當成固定意義。
+## 5. 典型語境
+提供兩個合適的日常情境，各列人物、已知資訊、溝通目的、簡短前後對話及使用此結構的理由。若只有一個適合，不勉強湊數。
+## 6. 使用限制與易混淆處
+只列最關鍵的條件及必要辨析。以「例句／判定／理由與適用條件／修正或補充語境」表格呈現。說明可能學習困難，區分推測與資料中已出現的問題。
+
+# 第二部分：語法教學設計——將理解轉為課堂操作
+## 1. 學習目標與先備條件
+提出可觀察的理解及使用目標；指出需要複習的先備內容。設計須對應第一部分的目標用法。
+## 2. 情境導入
+選擇適合的圖片、實物、動作、對話或故事。提供所需素材、教師可直接使用的引導語、預期學生回應及無法回應時的提示。用一句話說明為何這樣導入；若需配圖，提供簡短素材描述，指出必要語意線索。
+## 3. 引導理解與確認
+設計能確認核心意義或使用條件的選擇、判斷、配對或情境辨識；附問題、預期答案、理由及答錯時的引導。不能只問「懂不懂」或以重複例句代替理解確認。
+## 4. 控制／半控制操練
+設計一個短練習，說明目的、時間、組織方式、教師指導語、完整示範及適量題目。指出可替換與必須保留的內容，以及如何安排每位學生作答、檢查形式與意思。時間須依活動條件合理估計。
+## 5. 溝通應用
+設計一個兩人或小組任務，列出情境、雙方資訊／角色、溝通目的、操作步驟、語言支援、示範對話及完成結果。目標結構須有自然使用價值；若可用其他表達完成，說明如何引導目標結構，不能宣稱它是唯一正確說法。不把輪流念替換句稱為真實溝通任務。
+## 6. 學習檢核
+提供簡短題目或任務及判斷標準，確認理解意義、形成句子及適當使用。檢核須對應學習目標；未達標時指出回到哪一步補強。
+## 7. 給新手教師的提醒
+列出最重要的一项教學細節、觀察方式與處理方法；必要術語的白話替代說法；避免過早引入的延伸內容。必要新詞／新語法另列。
+
+## 回覆前檢核
+先自行檢查並修正：用法與例句一致；公式、意義與示範一致；不把情境限制絕對化；不強造否定式；自擬句自然；已學範圍與活動條件誠實標示；活動及檢核對應目標；來源與假設清楚区分。不要逐項報告通過，只在結尾列「仍待教師確認的事項」。有外部資料另列來源；沒有則註明「本次未引用外部資料」。` .replaceAll('优先','優先').replaceAll('学生','學生').replaceAll('条件','條件').replaceAll('一项','一項').replaceAll('区分','區分');}
+el('form').addEventListener('submit',e=>{e.preventDefault();el('output').value=build();persist();message(el('example').value.trim()?'提示詞已產生，可複製貼到 AI。':'提示詞已產生；未提供例句，用法須另行確認。');});
+el('copy').addEventListener('click',async()=>{if(!el('output').value){message('請先產生提示詞。');return;}try{await navigator.clipboard.writeText(el('output').value);message('已複製提示詞。');}catch(e){el('output').focus();el('output').select();message('請按 Ctrl+C（Mac：Command+C）複製已選取的提示詞。');}});
+el('download').addEventListener('click',()=>{if(!el('output').value){message('請先產生提示詞。');return;}const blob=new Blob(['\ufeff'+el('output').value],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='華語語法教學提示詞_'+(el('grammar').value.replace(/[\\/:*?"<>|]/g,'_').slice(0,45)||'未命名')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('已下載目前文字框中的提示詞。');});
+el('sample').addEventListener('click',()=>{if(ids.some(k=>k!=='detail'&&el(k).value)&&!confirm('載入示範會取代目前輸入，確定繼續？'))return;ids.forEach(k=>{if(k!=='detail')el(k).value='';});el('grammar').value='太……了';el('example').value='這杯咖啡太燙了，我現在不能喝。';el('level').value='初級';el('scope').value='以提供例句的用法為分析起點；確認意義及適用條件。';el('detail').value='core';el('output').value='';persist();message('已載入自擬示範資料，並非 TBCL 官方例句。請按「產生提示詞」。');});
+el('clear').addEventListener('click',()=>{if(!confirm('確定清空輸入及提示詞？'))return;el('form').reset();el('output').value='';persist();message('已清空。');});
+el('remember').addEventListener('change',persist);ids.forEach(k=>el(k).addEventListener('input',()=>{persist();if(el('output').value)message('輸入已變更，請重新產生提示詞。');}));
+try{const saved=localStorage.getItem(storageKey);if(saved){const d=JSON.parse(saved);ids.forEach(k=>{if(typeof d[k]==='string')el(k).value=d[k];});el('remember').checked=true;}}catch(e){}
+</script></body></html>
