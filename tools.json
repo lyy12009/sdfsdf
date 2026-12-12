@@ -33,5 +33,10 @@
     "name": "聽力轉寫作建議",
     "category": "華語教學",
     "url": "./WritingPractice_v0_1.html"
+  },
+  {
+    "name": "學術排版工具選單",
+    "category": "排版工具",
+    "url": "https://academic-typesetter-hf87ezloebvmtgzj4muhsj.streamlit.app/"
   }
 ]
