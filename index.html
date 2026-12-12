@@ -456,13 +456,19 @@ function githubUrl(c,path) {
     "/contents/" + encodePath(path);
 }
 
+
 function validUrl(url) {
   if (typeof url !== "string") return false;
 
-  return /^\.\/[A-Za-z0-9_. -]+\.html$/i.test(url) &&
-    !url.includes("..") &&
-    !url.includes("/");
+  if (!url.startsWith("./")) return false;
+
+  const filename = url.slice(2);
+
+  return /^[A-Za-z0-9_. -]+\.html$/i.test(filename) &&
+         !filename.includes("..") &&
+         filename.toLowerCase() !== "index.html";
 }
+
 
 function getFilename(url) {
   if (!validUrl(url)) {
@@ -663,19 +669,34 @@ async function loadTools() {
     } else {
       const data = await response.json();
 
-      if (!Array.isArray(data)) {
-        throw new Error("tools.json 格式錯誤");
-      }
+      
+if (!Array.isArray(data)) {
+  throw new Error("tools.json 格式錯誤：必須是 JSON 陣列。");
+}
 
-      tools = data.filter(item =>
-        item &&
-        typeof item.name === "string" &&
-        typeof item.category === "string" &&
-        validUrl(item.url)
-      );
-    }
+// 嚴格驗證每一筆工具資料
+for (let i = 0; i < data.length; i++) {
+  const item = data[i];
 
-    renderAll();
+  if (
+    !item ||
+    typeof item.name !== "string" ||
+    !item.name.trim() ||
+    typeof item.category !== "string" ||
+    !item.category.trim() ||
+    !validUrl(item.url)
+  ) {
+    throw new Error(
+      `tools.json 第 ${i + 1} 筆資料格式錯誤，請檢查名稱、分類及網址。`
+    );
+  }
+}
+
+// 全部通過才載入
+tools = data;
+
+renderAll();
+
 
   } catch(e) {
     container.textContent =
