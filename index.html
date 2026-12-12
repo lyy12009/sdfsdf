@@ -651,13 +651,12 @@ async function saveManifest(c,list,sha,message) {
 
 async function loadTools() {
   const container = $("toolContainer");
-
   container.textContent = "正在載入工具清單...";
 
   try {
     const response = await fetch(
       "./tools.json?t=" + Date.now(),
-      {cache:"no-store"}
+      { cache: "no-store" }
     );
 
     if (!response.ok) {
@@ -669,38 +668,33 @@ async function loadTools() {
     } else {
       const data = await response.json();
 
-      
-if (!Array.isArray(data)) {
-  throw new Error("tools.json 格式錯誤：必須是 JSON 陣列。");
-}
+      if (!Array.isArray(data)) {
+        throw new Error("tools.json 格式錯誤：必須是 JSON 陣列。");
+      }
 
-// 嚴格驗證每一筆工具資料
-for (let i = 0; i < data.length; i++) {
-  const item = data[i];
+      for (let i = 0; i < data.length; i++) {
+        const item = data[i];
+        if (
+          !item ||
+          typeof item.name !== "string" ||
+          !item.name.trim() ||
+          typeof item.category !== "string" ||
+          !item.category.trim() ||
+          !validUrl(item.url)
+        ) {
+          throw new Error(
+            `tools.json 第 ${i + 1} 筆資料格式錯誤，請檢查名稱、分類及網址。`
+          );
+        }
+      }
 
-  if (
-    !item ||
-    typeof item.name !== "string" ||
-    !item.name.trim() ||
-    typeof item.category !== "string" ||
-    !item.category.trim() ||
-    !validUrl(item.url)
-  ) {
-    throw new Error(
-      `tools.json 第 ${i + 1} 筆資料格式錯誤，請檢查名稱、分類及網址。`
-    );
-  }
-}
+      tools = data;
+    } // ← 原本少了這個閉合括號
 
-// 全部通過才載入
-tools = data;
+    renderAll();
 
-renderAll();
-
-
-  } catch(e) {
-    container.textContent =
-      "工具清單載入失敗：" + e.message;
+  } catch (e) {
+    container.textContent = "工具清單載入失敗：" + e.message;
   }
 }
 
