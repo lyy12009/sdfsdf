@@ -73,5 +73,10 @@
     "name": "生詞題庫生成系統",
     "category": "華語教學",
     "url": "https://vk9kepi2jj8tps2punpmbd.streamlit.app/"
+  },
+  {
+    "name": "通用型文本內容分析儀表板",
+    "category": "華語教學",
+    "url": "https://wordclouds-iftfoyee4rgpaetkag8or6.streamlit.app/"
   }
 ]
