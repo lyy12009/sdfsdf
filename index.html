@@ -461,7 +461,7 @@ function validUrl(url) {
 
   const filename = url.slice(2);
 
-  return /^[A-Za-z0-9_. -]+\.html$/i.test(filename) &&
+  return /^[\p{L}\p{N}_. -]+\.html$/iu.test(filename) &&
          !filename.startsWith(".") &&
          !filename.includes("..") &&
          filename.toLowerCase() !== "index.html";
@@ -475,11 +475,11 @@ function getFilename(url) {
 }
 
 function validateFilename(name) {
-  if (!/^[A-Za-z0-9_\- .]+\.html$/i.test(name) ||
+  if (!/^[\p{L}\p{N}_\- .]+\.html$/iu.test(name) ||
       name.startsWith(".") ||
       name.includes("..")) {
     throw new Error(
-      "檔案名稱只能使用英文字母、數字、底線、連字號及空格，且必須以 .html 結尾。"
+      "檔案名稱只能使用文字、數字、底線、連字號及空格，且必須以 .html 結尾。"
     );
   }
 
