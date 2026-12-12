@@ -18,5 +18,10 @@
     "name": "詞彙語法表徵圖/影片生成器",
     "category": "華語教學",
     "url": "./hua_yu_visual_prompt_helper_v0.3.html"
+  },
+  {
+    "name": "語法點教學提示",
+    "category": "華語教學",
+    "url": "./TBCL_Grammar_Teaching_Prompt_v1.html"
   }
 ]
