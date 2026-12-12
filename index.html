@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -456,19 +455,17 @@ function githubUrl(c,path) {
     "/contents/" + encodePath(path);
 }
 
-
 function validUrl(url) {
   if (typeof url !== "string") return false;
-
   if (!url.startsWith("./")) return false;
 
   const filename = url.slice(2);
 
   return /^[A-Za-z0-9_. -]+\.html$/i.test(filename) &&
+         !filename.startsWith(".") &&
          !filename.includes("..") &&
          filename.toLowerCase() !== "index.html";
 }
-
 
 function getFilename(url) {
   if (!validUrl(url)) {
@@ -619,7 +616,9 @@ async function getManifest(c) {
   for (const item of list) {
     if (!item ||
         typeof item.name !== "string" ||
+        !item.name.trim() ||
         typeof item.category !== "string" ||
+        !item.category.trim() ||
         !validUrl(item.url)) {
       throw new Error(
         "tools.json 含有不合法的工具資料，請先修復清單。"
@@ -651,12 +650,13 @@ async function saveManifest(c,list,sha,message) {
 
 async function loadTools() {
   const container = $("toolContainer");
+
   container.textContent = "正在載入工具清單...";
 
   try {
     const response = await fetch(
       "./tools.json?t=" + Date.now(),
-      { cache: "no-store" }
+      {cache:"no-store"}
     );
 
     if (!response.ok) {
@@ -672,8 +672,10 @@ async function loadTools() {
         throw new Error("tools.json 格式錯誤：必須是 JSON 陣列。");
       }
 
+      // 嚴格驗證每一筆工具資料
       for (let i = 0; i < data.length; i++) {
         const item = data[i];
+
         if (
           !item ||
           typeof item.name !== "string" ||
@@ -688,13 +690,15 @@ async function loadTools() {
         }
       }
 
+      // 全部通過才載入
       tools = data;
-    } // ← 原本少了這個閉合括號
+    }
 
     renderAll();
 
-  } catch (e) {
-    container.textContent = "工具清單載入失敗：" + e.message;
+  } catch(e) {
+    container.textContent =
+      "工具清單載入失敗：" + e.message;
   }
 }
 
@@ -762,7 +766,7 @@ function renderPublic() {
 
         const link = document.createElement("a");
         link.className = "open-link";
-        link.href = tool.url;
+        link.href = "./" + encodeURIComponent(tool.url.slice(2));
         link.textContent = "開啟工具 →";
         link.target = "_blank";
         link.rel = "noopener noreferrer";
