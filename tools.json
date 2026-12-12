@@ -53,5 +53,10 @@
     "name": "高複現華語閱讀文本",
     "category": "華語教學",
     "url": "https://readingparallel-n9udbbgbhqgvs5slhb4sos.streamlit.app/"
+  },
+  {
+    "name": "專業華語生活模擬遊戲",
+    "category": "遊戲生成",
+    "url": "https://sugarcubegame-enucswpbzj3cbxekz4djna.streamlit.app/"
   }
 ]
