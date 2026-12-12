@@ -78,5 +78,10 @@
     "name": "通用型文本內容分析儀表板",
     "category": "華語教學",
     "url": "https://wordclouds-iftfoyee4rgpaetkag8or6.streamlit.app/"
+  },
+  {
+    "name": "資訊差學習單",
+    "category": "華語教學",
+    "url": "https://lyy12009.github.io/informationgGap/"
   }
 ]
