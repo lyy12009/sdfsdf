@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NotebookLM 短影音素材萃取｜多角色 Prompt 產生器</title>
+  <style>
+    :root {
+      --bg: #16181d;
+      --panel: #20232a;
+      --input: #14161a;
+      --border: #343946;
+      --text: #eef1f6;
+      --muted: #9aa4b2;
+      --accent: #f0b429;
+      --accent-dark: #c99114;
+      --ok: #38b27c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    header {
+      max-width: 1180px;
+      margin: 0 auto 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    header h1 { font-size: 20px; color: var(--accent); }
+    header p { font-size: 13px; color: var(--muted); }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .role-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .role-btn {
+      padding: 10px 8px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--muted);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      transition: all 0.15s;
+    }
+    .role-btn.active {
+      border-color: var(--accent);
+      background: rgba(240, 180, 41, 0.14);
+      color: var(--accent);
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 13px; font-weight: 700; color: #dbe2ea; }
+    .field .hint { font-size: 11px; color: var(--muted); font-weight: normal; }
+    input[type="text"], select, textarea {
+      width: 100%;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 9px 11px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 76px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .role-section { display: none; flex-direction: column; gap: 12px; }
+    .role-section.active { display: flex; }
+    .output-box {
+      flex: 1;
+      min-height: 440px;
+      font-family: "Consolas", "Microsoft JhengHei", monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    .btn-row { display: flex; gap: 10px; }
+    .btn-primary {
+      flex: 1;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #16181d;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-secondary {
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .toast {
+      font-size: 12px;
+      color: var(--ok);
+      min-height: 18px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>NotebookLM 短影音素材萃取｜多角色 Prompt 產生器</h1>
+    <p>步驟：選角色填條件 → 複製貼給 NotebookLM → 將產出結果貼回 Python App</p>
+  </header>
+
+  <div class="container">
+    <!-- 左側：輸入設定 -->
+    <div class="card">
+      <div class="field">
+        <label>1. 選擇分析角色</label>
+        <div class="role-tabs">
+          <button type="button" class="role-btn active" data-role="bible">📖 聖經研究者</button>
+          <button type="button" class="role-btn" data-role="tcsl">🗣️ 華語教學者</button>
+          <button type="button" class="role-btn" data-role="history">📜 台灣史研究者</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>2. 本集短影音核心主題／問題</label>
+        <input type="text" id="commonTopic" placeholder="例：創世記的治理權到底有沒有包含「人管人」？" />
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label>3. 目標片長規格</label>
+          <select id="commonLength">
+            <option value="精簡短片（約 40–50 秒，整理 3 個核心重點）">精簡短片（40–50 秒）</option>
+            <option value="雙段合併（約 80–90 秒，整理 4–5 個重點）">雙段合併（80–90 秒）</option>
+            <option value="深度專題（約 2–3 分鐘，整理 5–6 個層次）" selected>深度專題（2–3 分鐘）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>4. 敘事邏輯要求</label>
+          <select id="commonAngle">
+            <option value="先破題提出常見誤解或悖論，再以來源證據逐層重構結論">反常識破題 → 證據重構</option>
+            <option value="以對比方式呈現兩種解釋或制度差異，並點出關鍵邊界">雙軌對比 → 界定邊界</option>
+            <option value="由淺入深逐步拆解概念、常見盲點與實際應用">概念拆解 → 常見盲點</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 角色專屬：聖經研究者 -->
+      <div class="role-section active" id="sec-bible">
+        <div class="field">
+          <label>指定經文範圍 <span class="hint">（可留空，讓 NotebookLM 自行從來源挑選）</span></label>
+          <input type="text" id="biblePassages" placeholder="例：創世記 1:26-28；撒母耳記上 8:10-18；詩篇 82" />
+        </div>
+        <div class="field">
+          <label>需要做原文 Word Study 的關鍵字 <span class="hint">（希伯來文／希臘文）</span></label>
+          <input type="text" id="bibleWords" placeholder="例：רָדָה (radah / 治理)、ἐξουσία (exousia / 權柄)" />
+        </div>
+        <div class="field">
+          <label>補充限制或釋經提醒</label>
+          <textarea id="bibleNotes" placeholder="例：需區分經文明文與後世神學推論；若來源未收錄原文分析，請明確標註勿自行捏造。"></textarea>
+        </div>
+      </div>
+
+      <!-- 角色專屬：華語教學者 -->
+      <div class="role-section" id="sec-tcsl">
+        <div class="row-2">
+          <div class="field">
+            <label>目標能力等級（TBCL / 華語文能力指引）</label>
+            <select id="tcslLevel">
+              <option value="TBCL 第 1 級（基礎級 / A1）">TBCL 1 級（基礎級 / A1）</option>
+              <option value="TBCL 第 2 級（初級 / A2）">TBCL 2 級（初級 / A2）</option>
+              <option value="TBCL 第 3 級（進階級 / B1）" selected>TBCL 3 級（進階級 / B1）</option>
+              <option value="TBCL 第 4 級（高階級 / B2）">TBCL 4 級（高階級 / B2）</option>
+              <option value="TBCL 第 5 級（流利級 / C1）">TBCL 5 級（流利級 / C1）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>學習者母語干擾／常見偏誤（選填）</label>
+            <input type="text" id="tcslL1" placeholder="例：越南語或英語母語者常漏掉結果補語" />
+          </div>
+        </div>
+        <div class="field">
+          <label>目標語法點或核心詞彙</label>
+          <input type="text" id="tcslGrammar" placeholder="例：把字句、「除了……以外，還……」" />
+        </div>
+        <div class="field">
+          <label>禁止超綱與教材範圍要求</label>
+          <textarea id="tcslNotes" placeholder="例：所有例句必須嚴格限定在目標等級（含）以下，不可出現超綱生詞或未學過的複雜句型；請同時附上 1 個常見偏誤對比句。"></textarea>
+        </div>
+      </div>
+
+      <!-- 角色專屬：台灣史研究者 -->
+      <div class="role-section" id="sec-history">
+        <div class="field">
+          <label>研究斷代與區域</label>
+          <input type="text" id="histPeriod" placeholder="例：清初至乾隆中期（1684–1758），南部與中北部西部平原" />
+        </div>
+        <div class="field">
+          <label>優先引用的史料／檔案類型</label>
+          <input type="text" id="histSources" placeholder="例：《清實錄》、《噶瑪蘭廳志》、大租取調書、戶口統計" />
+        </div>
+        <div class="field">
+          <label>要拆解的主流定論或邏輯斷層</label>
+          <textarea id="histNotes" placeholder="例：檢驗「大量閩粵偷渡客」假說是否符合防漢國策、攜眷紀錄與稅制動機。"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右側：即時產出的 NotebookLM 結構化 Prompt -->
+    <div class="card">
+      <div class="field" style="flex:1;">
+        <label>即時產出的 NotebookLM 結構化提示詞</label>
+        <textarea id="outputPrompt" class="output-box" readonly></textarea>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn-primary" id="copyBtn">📋 一鍵複製 Prompt（貼給 NotebookLM）</button>
+        <button type="button" class="btn-secondary" id="clearBtn">↺ 清空欄位</button>
+      </div>
+      <div class="toast" id="toastMsg"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "nlm_short_video_prompt_gen_v1";
+    let currentRole = "bible";
+
+    const roleBtns = document.querySelectorAll(".role-btn");
+    const roleSections = {
+      bible: document.getElementById("sec-bible"),
+      tcsl: document.getElementById("sec-tcsl"),
+      history: document.getElementById("sec-history")
+    };
+
+    const inputs = document.querySelectorAll("input, select, textarea:not(#outputPrompt)");
+    const outputPrompt = document.getElementById("outputPrompt");
+    const toastMsg = document.getElementById("toastMsg");
+
+    function buildPrompt() {
+      const topic = document.getElementById("commonTopic").value.trim() || "（請依本筆記本來源整理最具討論價值的核心子題）";
+      const length = document.getElementById("commonLength").value;
+      const angle = document.getElementById("commonAngle").value;
+
+      let roleBlock = "";
+      let outputFormat = "";
+
+      if (currentRole === "bible") {
+        const passages = document.getElementById("biblePassages").value.trim() || "請由筆記本來源中自行挑選最關鍵的 3–5 段經文";
+        const words = document.getElementById("bibleWords").value.trim() || "請找出最影響經文理解的 1–3 個希伯來文／希臘文核心字詞";
+        const notes = document.getElementById("bibleNotes").value.trim() || "明確區分「經文明文」與「後世神學／釋經推論」，來源未支持的推論請直接標示存疑。";
+
+        roleBlock = `你現在是一位嚴謹的【聖經研究者】。
+- 指定經文範圍：${passages}
+- 原文 Word Study 目標：${words}
+- 釋經與考證邊界：${notes}
+- 嚴格依據本筆記本內已上傳的來源回答；若筆記本缺少原文詞義或歷史背景，請明確寫出「來源未提供」，絕不可自行臆測或補造引文。`;
+
+        outputFormat = `請依以下 4 個區塊輸出（純文字，不要加 [1] 引用編號以免干擾後續語音合成）：
+1. 【核心悖論／提問】：一句話點出常見誤解與經文實際說法的反差。
+2. 【關鍵經文原文與出處】：列出卷、章、節及來源中的經文重點原句。
+3. 【原文 Word Study 拆解】：說明原文詞彙、字面意義、語境用法，以及它如何改變我們對這段經文的判讀。
+4. 【推論邊界與短影音切角】：區分「經文直接支持的結論」與「尚待驗證的延伸推論」，並提出適合口播的 1 句收尾提問。`;
+      } else if (currentRole === "tcsl") {
+        const level = document.getElementById("tcslLevel").value;
+        const grammar = document.getElementById("tcslGrammar").value.trim() || "請由筆記本來源中選出最適合短影音解說的 1 個核心語法點";
+        const l1 = document.getElementById("tcslL1").value.trim() || "一般初學／外籍華語學習者常見的語序或漏字偏誤";
+        const notes = document.getElementById("tcslNotes").value.trim() || "所有例句必須嚴格控制在目標等級（含）以下，不可使用超綱生詞或未學過的複雜句型。";
+
+        roleBlock = `你現在是一位專業的【華語教學者（對外華語／TCSL）】。
+- 目標能力等級：${level}
+- 核心語法點／詞彙：${grammar}
+- 常見偏誤觀察：${l1}
+- 超綱控管鐵律：${notes}
+- 請嚴格對照本筆記本內的詞彙表、語法點與教材來源來設計解說與例句；每個例句產出後，請自我檢查是否有超出「${level}」的詞彙或語法結構，若有超綱請立即替換成更基礎的詞彙。`;
+
+        outputFormat = `請依以下 4 個區塊輸出（純文字，不要加 [1] 引用編號以免干擾後續語音合成）：
+1. 【核心語法公式與功能】：用學習者一眼看懂的結構公式與使用情境說明（繁體中文、台灣習慣用語）。
+2. 【零超綱標準例句（2–3 句）】：僅使用「${level}」以內的詞彙與語法；每句下方標註使用的關鍵詞與句型確認未超綱。
+3. 【常見偏誤 vs. 正確說法】：列出 1–2 組「× 錯誤例句 → ○ 正確例句」，並用一句白話解釋錯在哪裡。
+4. 【超綱自檢報告】：明確列出你是否已替換掉任何原本可能超綱的詞彙，並確認全部內容符合本筆記本來源。`;
+      } else {
+        const period = document.getElementById("histPeriod").value.trim() || "請依筆記本來源界定具體斷代與空間範圍";
+        const sources = document.getElementById("histSources").value.trim() || "優先引用官方檔案、方志原文、統計書與具體法規";
+        const notes = document.getElementById("histNotes").value.trim() || "當既有定論與基本邏輯、財政動機或檔案紀錄衝突時，請直接點出定論方的邏輯斷層。";
+
+        roleBlock = `你現在是一位強調因果律與實證考據的【台灣史研究者】。
+- 斷代與區域：${period}
+- 優先史料類型：${sources}
+- 思辨與查核要求：${notes}
+- 所有年份、人數、稅率、法條與典籍引文必須嚴格來自本筆記本已上傳的來源；若屬推論假說，請明確區分「檔案直接事實」與「邏輯推論」。`;
+
+        outputFormat = `請依以下 4 個區塊輸出（純文字，不要加 [1] 引用編號以免干擾後續語音合成）：
+1. 【歷史悖論與定論斷層】：點出既有說法與史料或經濟／制度邏輯的衝突點。
+2. 【第一手文獻與數據對比】：條列具體年份、數字、法規或古籍原文（附明確書名／檔案名）。
+3. 【制度因果重構】：用因果鏈解釋背後真正的經濟動機、行政限制或人口流動機制。
+4. 【證據強度提醒】：標註哪些結論已有確切檔案支持，哪些仍屬於假說或需再查證之處。`;
+      }
+
+      const finalPrompt = `<instructions>
+${roleBlock}
+
+【短影音轉化目標】
+- 核心主題：${topic}
+- 預計規模：${length}
+- 敘事結構：${angle}
+- 語言要求：一律使用台灣繁體中文，語氣具體克制，避免空泛形容詞；不要輸出 [1]、[2] 之類的引用標記數字，直接把書名／經文章節／教材名稱寫清楚即可，方便後續直接貼入短影音生成工具。
+</instructions>
+
+<output_format>
+${outputFormat}
+</output_format>`;
+
+      outputPrompt.value = finalPrompt;
+      saveState();
+    }
+
+    function setRole(role) {
+      currentRole = role;
+      roleBtns.forEach(b => b.classList.toggle("active", b.dataset.role === role));
+      Object.keys(roleSections).forEach(k => roleSections[k].classList.toggle("active", k === role));
+      buildPrompt();
+    }
+
+    function saveState() {
+      const data = { currentRole };
+      inputs.forEach(el => { data[el.id] = el.value; });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        inputs.forEach(el => {
+          if (data[el.id] !== undefined) el.value = data[el.id];
+        });
+        if (data.currentRole && roleSections[data.currentRole]) {
+          currentRole = data.currentRole;
+        }
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      toastMsg.textContent = msg;
+      setTimeout(() => { toastMsg.textContent = ""; }, 2600);
+    }
+
+    roleBtns.forEach(btn => {
+      btn.addEventListener("click", () => setRole(btn.dataset.role));
+    });
+
+    inputs.forEach(el => {
+      el.addEventListener("input", buildPrompt);
+      el.addEventListener("change", buildPrompt);
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(outputPrompt.value);
+        showToast("已複製！請直接貼到 NotebookLM 對話框。");
+      } catch (e) {
+        outputPrompt.select();
+        document.execCommand("copy");
+        showToast("已複製！請直接貼到 NotebookLM 對話框。");
+      }
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      inputs.forEach(el => {
+        if (el.tagName === "SELECT") return;
+        el.value = "";
+      });
+      buildPrompt();
+      showToast("已清空輸入欄位。");
+    });
+
+    loadState();
+    setRole(currentRole);
+  </script>
+</body>
+</html>
