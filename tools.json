@@ -63,5 +63,10 @@
     "name": "華語教學簡報離線工作站",
     "category": "教學簡報",
     "url": "https://teaching-gbcp8gbarwxa5az7nmzbdz.streamlit.app/"
+  },
+  {
+    "name": "研究-生詞題庫生成系統",
+    "category": "華語教學",
+    "url": "https://vocabresearch-integration.streamlit.app/"
   }
 ]
