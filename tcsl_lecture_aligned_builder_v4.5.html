@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>華語教學 HTML 簡報 Prompt 生成器 v4.5（彈性篇幅＋漢字拼音解釋同步修訂版）</title>
+  <style>
+    :root {
+      --bg-app: #f8fafc;
+      --bg-panel: #ffffff;
+      --bg-input: #f1f5f9;
+      --border: #cbd5e1;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --accent: #d97706;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding: 20px;
+    }
+
+    header {
+      max-width: 1440px;
+      margin: 0 auto 20px auto;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .card-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      background: #ccfbf1;
+      color: #0f766e;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .badge-amber {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 680px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 11px;
+    }
+
+    .form-group:last-child { margin-bottom: 0; }
+
+    label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    input[type="text"], select, textarea {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      width: 100%;
+    }
+
+    input[type="text"]:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    textarea {
+      resize: vertical;
+      line-height: 1.5;
+      font-family: "Consolas", "Microsoft JhengHei", monospace;
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 6px 0 10px 0;
+      font-size: 0.8rem;
+    }
+
+    .stat-pill {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .stat-pill.primary {
+      background: #ccfbf1;
+      color: #0f766e;
+    }
+
+    .checkbox-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      background: var(--bg-input);
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      font-size: 0.83rem;
+      cursor: pointer;
+    }
+
+    .checkbox-item input {
+      margin-top: 3px;
+      accent-color: var(--primary);
+      width: 15px;
+      height: 15px;
+    }
+
+    .output-panel {
+      position: sticky;
+      top: 20px;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .output-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .output-header h2 {
+      font-size: 0.98rem;
+      color: #5eead4;
+    }
+
+    .btn-copy {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-copy:hover { background: var(--primary-hover); }
+    .btn-copy.copied { background: var(--accent); }
+
+    .prompt-preview {
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 14px;
+      font-family: "Consolas", "Monaco", "Microsoft JhengHei", monospace;
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      white-space: pre-wrap;
+      height: calc(100vh - 160px);
+      min-height: 540px;
+      overflow-y: auto;
+      line-height: 1.55;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🇹🇼 華語教學 HTML 簡報 Prompt 生成器 v4.5</h1>
+    <div class="subtitle">純課堂無語音版：依講義與詞彙／語法特性彈性決定頁數與數量 ＋ 漢字、拼音、解釋可獨立修訂匯出</div>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Left: Controls -->
+  <div class="controls-panel">
+
+    <!-- 1. Curriculum Selector (Book -> Lesson -> Unit) -->
+    <div class="card">
+      <div class="card-title">
+        <span>1. 教學進度定位（三層連動自動切分白名單與本單元目標）</span>
+        <span class="badge">動態防火牆</span>
+      </div>
+      <div class="grid-3">
+        <div class="form-group">
+          <label>冊別 (Book)</label>
+          <select id="selBook" onchange="onBookChange()"></select>
+        </div>
+        <div class="form-group">
+          <label>課次 (Lesson)</label>
+          <select id="selLesson" onchange="onLessonChange()"></select>
+        </div>
+        <div class="form-group">
+          <label>小單元 (Unit)</label>
+          <select id="selUnit" onchange="onUnitChange()"></select>
+        </div>
+      </div>
+
+      <div class="stats-bar" id="statsBar"></div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>簡報目標類型</label>
+          <select id="lessonMode" onchange="generatePrompt()">
+            <option value="full" selected>完整單元（教學準備 → 生詞 Micro-Cycle → 語法 Macro-Circle → 課文再組合 → 評量）</option>
+            <option value="vocab">純生詞單元（依生詞特性彈性設計 2～4 張微循環投影片）</option>
+            <option value="grammar">純語法單元（依語法特性彈性拆分 1～多個單一變項 Micro-Circle）</option>
+            <option value="reading">邏輯導讀簡報（邏輯衝突導引 → A+B 構詞解構 → 功能比喻 → 證據推理）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>等級絕對上限（≤ 此等級）</label>
+          <select id="proficiencyLevel" onchange="generatePrompt()">
+            <option value="TOCFL 準備級 / 入門級 (CEFR A1)">TOCFL 入門級 (A1)</option>
+            <option value="TOCFL 基礎級 (CEFR A2)" selected>TOCFL 基礎級 (A2)</option>
+            <option value="TOCFL 進階級 (CEFR B1)">TOCFL 進階級 (B1)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>本單元目標生詞（可手動增刪或加註詞性）</label>
+        <input type="text" id="targetVocab" oninput="generatePrompt()">
+      </div>
+
+      <div class="form-group">
+        <label>本單元核心語法點（可手動增刪）</label>
+        <input type="text" id="grammarPoint" oninput="generatePrompt()">
+      </div>
+
+      <div class="form-group">
+        <label>已學詞彙白名單（自動彙整選定單元之前的舊詞，可手動微調）</label>
+        <textarea id="vocabWhitelist" rows="3" oninput="generatePrompt()"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>已學語法白名單（供例句結構參照）</label>
+        <textarea id="grammarWhitelist" rows="2" oninput="generatePrompt()"></textarea>
+      </div>
+    </div>
+
+    <!-- 2. Vocab Micro-Cycle & Deconstruction -->
+    <div class="card">
+      <div class="card-title">
+        <span>2. 生詞教學：彈性 Micro Learning Cycle 與構詞無術語規則</span>
+        <span class="badge">依講義彈性決定</span>
+      </div>
+      <div class="checkbox-list" id="vocabRules">
+        <label class="checkbox-item">
+          <input type="checkbox" value="【隨教隨練：依生詞特性彈性決定 2～4 張投影片】嚴禁一次列完所有生詞，也不必拘泥於每個詞都硬塞滿固定 4 張。請由你依據講義原則與該生詞本身的特性（詞性、抽象度、搭配價值）自主決定頁數與循環長度：①呈現/理解（必填，點擊逐步彈出：對比圖/提問 → 拼音與漢字 → 加粗換色的搭配詞）；②機械操練（固定句型框架，點擊切換圖片做快速語音反射閃卡）；③應用對話（畫面嚴禁塞滿兩組對話！只放一組固定對話框，透過按鈕動態切換圖示替換詞彙）；④詞性導向延伸（依講義九大詞性延伸策略自主判斷是否延伸及延伸幅度：如名詞配量詞/核心字、動詞配受詞/否定/疑問、形容詞配反義/程度副詞、專有名詞/單純整體詞可精簡至 2 頁）。" checked onchange="generatePrompt()">
+          <div><strong>單詞彈性微循環（2～4 頁由 AI 依詞性決定）</strong> — 逐步點擊揭示、一次只放一組對話框。</div>
+        </label>
+        <label class="checkbox-item">
+          <input type="checkbox" value="【禁用語法術語＋A+B 生活化構詞拆解】嚴禁出現「詞性、複合詞、派生詞、動賓、偏正」等術語！解釋詞彙時只能用四種白話方式：組合類用「A是材料/動作，B是東西/結果」；標籤類解釋後面的字代表一種特點；疊字類解釋重複字的感覺；整體類（如咖啡）明確提示「這兩個字要一起記，禁止拆字」。" checked onchange="generatePrompt()">
+          <div><strong>禁用語法術語 ＋ A+B 白話構詞解構</strong> — 改用組合/標籤/疊字/整體四類生活化拆解。</div>
+        </label>
+        <label class="checkbox-item">
+          <input type="checkbox" value="【圖片排他性與多圖對比原則】每個生詞與情境槽位必須清楚標註「無歧義的圖片需求說明」（例如教「常常」禁止建議「聚餐照」，必須建議「一個月行事曆標記多次喝咖啡」的多圖對比法），並提供本地圖片即時掛載框。" checked onchange="generatePrompt()">
+          <div><strong>圖片排他性原則</strong> — 要求抽象詞彙採用「多圖對比法」，避免學生猜錯詞意。</div>
+        </label>
+      </div>
+    </div>
+
+    <!-- 3. Grammar Macro/Micro-Circle & Text Re-contextualization -->
+    <div class="card">
+      <div class="card-title">
+        <span>3. 語法彈性 Macro/Micro-Circle 與課文再組合</span>
+        <span class="badge">依語法特性決定</span>
+      </div>
+      <div class="checkbox-list" id="grammarTextRules">
+        <label class="checkbox-item">
+          <input type="checkbox" value="【語法視覺公式與顏色標示】每個語法點必須先呈現「顏色標示的結構公式」（如：藍色為結構標記詞、綠色為可替換詞彙槽位），用生活場景做「功能比喻」，避免長篇抽象定義。" checked onchange="generatePrompt()">
+          <div><strong>語法結構公式＋顏色槽位標示＋生活功能比喻</strong>。</div>
+        </label>
+        <label class="checkbox-item">
+          <input type="checkbox" value="【單一變項替換原則 (Single-variable Micro-Circle)】同一語法點的 micro-circle 數量與每個 circle 的例句長度，請由你依該語法點的複雜度與槽位數彈性決定（例如簡單句型給 1～2 個 circle、雙槽位句型如「因為…所以…」可給 2～3 個 circle：圈1只替換原因、圈2只替換結果），確保結構完全對齊。嚴禁在同一練習中同時改動主語＋動詞＋賓語！" checked onchange="generatePrompt()">
+          <div><strong>單一變項 Micro-Circle（數量與篇幅由 AI 依語法複雜度彈性決定）</strong></div>
+        </label>
+        <label class="checkbox-item">
+          <input type="checkbox" value="【課文綜合運用：先讀後問 → 角色扮演 → 同結構新情境生成】課文頁先提供整體閱讀與找得到答案的引導提問（不逐句翻譯）；接著提供圖片情境三步驟（看圖 Input → 描述性自由輸出 → 套用課文語法與生詞重組輸出）。" checked onchange="generatePrompt()">
+          <div><strong>課文三步驟再組合系統</strong>（Reading-first → Role-play → 圖片情境重新組句）。</div>
+        </label>
+      </div>
+    </div>
+
+    <!-- 4. HTML Controls & Dual-Track Separation (No Audio) -->
+    <div class="card">
+      <div class="card-title">
+        <span>4. HTML 互動操控、師生雙軌分離與教師修訂權</span>
+        <span class="badge badge-amber">純課堂無語音</span>
+      </div>
+      <div class="checkbox-list" id="htmlControls">
+        <label class="checkbox-item">
+          <input type="checkbox" value="【師生雙軌分離原則（最高優先級）】投影片主畫面（學生視角）必須維持極簡純淨，嚴禁出現任何「給老師看的教學指令、引導提問說明、圖片需求描述、構詞理論備註或操作提示」（避免學生誤以為都要學）。所有教師提示語必須統一收納至「預設隱藏的教師備忘錄抽屜（Teacher Notes Drawer）」，僅供老師點擊右下角【🧑‍🏫 教師提示 (N)】按鈕或按鍵盤 N 鍵時展開查看。" checked onchange="generatePrompt()">
+          <div><strong>⭐ 師生雙軌分離（學生畫面零干擾 ＋ 教師提示預設隱藏，按 N 鍵開關）</strong></div>
+        </label>
+        <label class="checkbox-item">
+          <input type="checkbox" value="【教師即時修訂與匯出模式（含漢字、拼音、解釋獨立框線編輯）】控制列內建「✏️ 教師修訂模式」按鈕，開啟後畫面上所有的「漢字本體、<rt> 拼音標籤、白話解釋／英文釋義、例句、以及隱藏抽屜內的教師提示語」皆變為可直接點擊編輯狀態（contenteditable='true'）。請特別為修訂模式下的 <ruby> 與 <rt> 加上清晰虛線框線（display: inline-block; min-width: 1em; border: 1px dashed #94a3b8; padding: 0 2px;），方便教師分別點修漢字、拼音與解釋而不誤刪標籤；並提供「💾 下載修訂版 HTML」按鈕，匯出前自動恢復唯讀並產生獨立新檔案。" checked onchange="generatePrompt()">
+          <div><strong>⭐ 內建「漢字／拼音／解釋／教師提示」獨立虛線框編輯 ＋ 一鍵匯出新 HTML</strong></div>
+        </label>
+        <label class="checkbox-item">
+          <input type="checkbox" value="【動態導航與鷹架控制列】提供四大教學階段（準備／發展／綜合／評量）快速跳轉導航列、鍵盤方向鍵分鏡切換、以及一鍵【隱藏/顯示拼音】、【隱藏/顯示翻譯】、【點擊逐步揭示 (Step Reveal)】與【字體放大 A+/A-】。（本簡報供課堂實體教學使用，嚴禁加入任何 TTS 語音或喇叭播放按鈕，發音與領讀完全由教師現場帶領）" checked onchange="generatePrompt()">
+          <div><strong>動態導航列 ＋ 一鍵拆鷹架（隱藏拼音/翻譯）＋ 逐步揭示 ＋ 字體放大</strong></div>
+        </label>
+        <label class="checkbox-item">
+          <input type="checkbox" value="【本地影音掛載＋零 CDN 離線單一檔】在圖片/影片區塊提供「載入本機圖檔/MP4」按鈕（URL.createObjectURL 即時預覽，全螢幕時隱藏上傳按鈕）。全檔採純原生 HTML5/CSS3/Vanilla JS，零外部 CDN 依賴。" checked onchange="generatePrompt()">
+          <div><strong>本地情境圖片/MP4 即時掛載 ＋ 零 CDN 離線可用</strong>。</div>
+        </label>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right: Output -->
+  <div class="output-panel">
+    <div class="output-header">
+      <h2>📋 講義對齊版 HTML 簡報 Prompt (v4.5)</h2>
+      <button class="btn-copy" id="copyBtn" onclick="copyPrompt()">複製 Prompt</button>
+    </div>
+    <div class="prompt-preview" id="promptOutput"></div>
+  </div>
+</div>
+
+<script>
+const DANGDAI_DB = {
+  "第一冊": {
+    "L01_歡迎你來台灣！": {
+      "對話1": {
+        "生詞": ["請問", "你", "是", "小姐", "是的", "謝謝", "來", "接", "我們", "不客氣", "我", "這", "先生", "你好", "姓", "叫", "你們", "歡迎", "台灣"],
+        "語法": ["問句：您貴姓？", "問句：嗎", "肯定回答"]
+      },
+      "對話2": {
+        "生詞": ["請", "喝", "茶", "很", "好喝", "什麼", "烏龍茶", "人", "喜歡", "呢", "對不起", "哪", "國", "美國", "要", "不要", "咖啡", "不"],
+        "語法": ["否定回答：不", "程度修飾詞：很", "對比疑問詞：呢"]
+      }
+    },
+    "L02_我的家人": {
+      "對話1": {
+        "生詞": ["家", "請進", "漂亮", "房子", "請坐", "照片", "都", "照相", "張", "好看", "誰", "姐姐", "妹妹", "爸爸", "媽媽"],
+        "語法": ["所有格：的", "修飾詞標記：的", "表示總括：都", "量詞：張"]
+      },
+      "對話2": {
+        "生詞": ["伯母", "您好", "名字", "書", "哥哥", "老師", "看書", "幾", "個", "兄弟姐妹", "五"],
+        "語法": ["所有格：有", "量詞：個"]
+      }
+    },
+    "L03_週末做什麼?": {
+      "對話1": {
+        "生詞": ["聽", "音樂", "運動", "打", "網球", "做", "棒球", "和", "游泳", "常", "籃球", "也", "踢", "足球", "覺得", "好玩", "明天", "週末", "早上", "怎麼樣", "好啊"],
+        "語法": ["時間詞的位置", "主題句", "副詞順序：也", "副詞順序：都", "副詞順序：常"]
+      },
+      "對話2": {
+        "生詞": ["今天", "晚上", "看", "電影", "好不好", "想", "還是", "吧", "可以", "學", "中文", "一起", "吃", "晚飯", "越南菜"],
+        "語法": ["連動結構：去+動作", "建議語氣：吧"]
+      }
+    },
+    "L04_請問一共多少錢?": {
+      "對話1": {
+        "生詞": ["老闆", "買", "熱", "包子", "大", "中", "小", "幫", "微波", "好的", "外帶", "內用", "一共", "多少", "錢", "塊", "百"],
+        "語法": ["量詞：塊", "量詞：杯", "介詞：幫"]
+      },
+      "對話2": {
+        "生詞": ["支", "新", "手機", "舊", "種", "能", "上網", "那", "貴", "賣", "便宜", "萬", "千", "多"],
+        "語法": ["量詞：支/枝", "量詞：種", "「的」字短語（中心語省略）", "太……了", "能力：能", "疑問/概數：多"]
+      }
+    },
+    "L05_牛肉麵真好吃": {
+      "對話1": {
+        "生詞": ["不少", "有名", "小吃", "牛肉麵", "小籠包", "臭豆腐", "最", "牛肉", "湯", "這麼", "店", "一定", "點", "碗"],
+        "語法": []
+      },
+      "對話2": {
+        "生詞": ["昨天", "餐廳", "可是", "有一點", "辣", "怕", "所以", "自己", "做飯", "得", "會", "甜點", "不錯", "教", "到"],
+        "語法": ["有一點", "狀態補語標記：得", "習得技能：會", "目的地標記：到"]
+      }
+    },
+    "L06_他們學校在山上": {
+      "對話1": {
+        "生詞": ["聽說", "遠", "花蓮", "山", "風景", "美", "前面", "海", "後面", "真的", "地方", "看看", "現在", "附近", "樓下", "找", "上課"],
+        "語法": ["處所標記：在", "存在句：有", "動詞重疊（緩和語氣）", "活動地點（在+地點+動詞）"]
+      },
+      "對話2": {
+        "生詞": ["近", "方便", "這裡", "外面", "裡面", "商店", "吃飯", "宿舍", "一樓", "棟", "大樓", "圖書館", "旁邊", "教室", "游泳池"],
+        "語法": ["否定：不是"]
+      }
+    },
+    "L07_早上九點去KTV": {
+      "對話1": {
+        "生詞": ["KTV", "唱歌", "二十分", "見面", "從", "中午", "銀行", "下次", "沒問題", "對了", "什麼時候", "有空", "後天", "再見"],
+        "語法": ["事件的時間與地點", "從……到……"]
+      },
+      "對話2": {
+        "生詞": ["在", "午餐", "剛", "下課", "下午", "半", "比賽", "結束", "最近", "忙", "每", "書法", "字", "寫", "意思", "問"],
+        "語法": ["進行貌：在", "每", "許可：可以"]
+      }
+    },
+    "L08_坐火車去台南": {
+      "對話1": {
+        "生詞": ["跟", "臺南", "怎麼", "坐", "火車", "慢", "鐘頭", "高鐵", "比較", "車票", "非常", "又……又……", "舒服", "站", "網路", "或是", "便利商店"],
+        "語法": ["伴隨介詞：跟", "詢問方式：怎麼", "隱含比較：比較", "又……又……"]
+      },
+      "對話2": {
+        "生詞": ["同學", "參觀", "故宮博物院", "中國", "古代", "騎", "機車", "載", "公共汽車", "捷運", "不行", "計程車", "公車", "比"],
+        "語法": ["比較句：比"]
+      }
+    },
+    "L09_放假去哪裡玩?": {
+      "對話1": {
+        "生詞": ["下個星期", "放假", "回國", "打算", "電視", "影片", "臺東", "旅行", "不一定", "有時候", "功課", "出去", "多久", "大概"],
+        "語法": ["時間點與時間段的區別", "時間段", "……的時候", "有時候……有時候……"]
+      },
+      "對話2": {
+        "生詞": ["女朋友", "號", "帶", "建議", "夜市", "應該", "逛", "特別", "茶館", "貓空", "決定", "要是……就……", "那時候"],
+        "語法": ["條件與結果：要是……就……"]
+      }
+    },
+    "L10_台灣的水果很好吃": {
+      "對話1": {
+        "生詞": ["黃色", "水果", "芒果", "吃吃看", "香", "甜", "紅色", "西瓜", "以前", "越南", "機會"],
+        "語法": ["動詞重疊+看（嘗試）", "狀態動詞重疊（加強）", "情況變化：句尾「了」"]
+      },
+      "對話2": {
+        "生詞": ["拍", "笑", "開心", "穿", "衣服", "旅館", "太太", "矮", "高", "弟弟", "乾淨", "窗戶", "往外", "藍色", "大海", "住"],
+        "語法": ["子句修飾名詞", "因果關係：因為……所以……"]
+      }
+    },
+    "L11_我要租房子": {
+      "對話1": {
+        "生詞": ["租", "房東", "客廳", "廚房", "左邊", "右邊", "浴室", "超市", "走路", "分鐘", "就", "空", "房間", "套房", "回去", "再", "打電話"],
+        "語法": ["來+動作（目的）", "比預期快：就", "存在主語：有", "二次提及時省略名詞"]
+      },
+      "對話2": {
+        "生詞": ["喂", "收到", "房租", "已經", "習慣", "問題", "熱水器", "水", "好像", "裝", "有線電視", "付錢"],
+        "語法": ["「會」的不同用法"]
+      }
+    },
+    "L12_你在台灣學多久的中文?": {
+      "對話1": {
+        "生詞": ["計畫", "年", "先", "語言中心", "念", "大學", "需要", "花", "獎學金", "成績", "學費", "公司", "替", "希望", "上班", "累", "加油"],
+        "語法": ["順序：先……再……", "焦點結構：是……的"]
+      },
+      "對話2": {
+        "生詞": ["去年", "做生意", "國家", "試試看", "難", "那麼"],
+        "語法": []
+      }
+    },
+    "L13_生日快樂": {
+      "對話1": {
+        "生詞": ["生日", "好久不見", "忘", "記得", "當然", "語言交換", "熱心", "西班牙文", "過生日", "一……就……", "左右", "門口", "等"],
+        "語法": ["一……就……"]
+      },
+      "對話2": {
+        "生詞": ["禮物", "訂", "豬腳麵線", "蛋", "是不是", "傳統", "大部分", "年輕人", "蛋糕", "祝", "快樂", "萬事如意", "心想事成"],
+        "語法": ["以後", "好+動詞", "難+動詞", "疑問詞表全指/任指", "多+動詞（比計畫多）", "少+動詞（比計畫少）", "確認語氣：是不是", "比較：跟……一樣"]
+      }
+    },
+    "L14_天氣這麼冷!": {
+      "對話1": {
+        "生詞": ["風", "下雪", "玉山", "滑雪", "春天", "紐約", "想家", "新年", "父母", "底", "秋天", "紅葉"],
+        "語法": ["動詞後的時量補語（帶「了」）", "雙重「了」（持續到目前）", "快……了"]
+      },
+      "對話2": {
+        "生詞": ["雨", "傘", "颱風", "夏天", "濕", "討厭", "新聞", "可怕", "停"],
+        "語法": ["遞進比較：更", "比較劣勢：沒有"]
+      }
+    },
+    "L15_我很不舒服": {
+      "對話1": {
+        "生詞": ["不舒服", "一直", "流鼻水", "頭", "痛", "胃口", "差", "喉嚨", "發炎", "生病", "病", "發燒", "感冒", "藥局", "藥", "把", "早一點"],
+        "語法": ["疑問詞表虛指", "處置句：把", "數量/程度：一點"]
+      },
+      "對話2": {
+        "生詞": ["臉色", "難看", "肚子", "吐", "幾次", "陪", "看病", "健康保險", "健康中心", "客氣", "油", "冰", "關心", "包", "睡覺"],
+        "語法": ["V了……就……", "動作比較：得補語", "Complements of Degree in Comparison Structures"]
+      }
+    }
+  },
+  "第二冊": {
+    "L01_請問，到師大怎麼走？": {
+      "對話1": {
+        "生詞": ["幫忙", "迷路", "路口", "右轉", "聽起來", "和平東路", "段", "紅綠燈", "提款機", "超商", "郵局", "提錢"],
+        "語法": ["介詞與方向：從……往……", "評估語氣：V起來"]
+      },
+      "文章1": {
+        "生詞": ["下載", "地圖", "好用", "著", "日用品", "經過", "巷子", "餓", "一邊……一邊……", "離", "背包", "正好", "最後", "本子"],
+        "語法": ["持續狀態：著", "同時進行：一邊……一邊……", "距離介詞：離"]
+      }
+    },
+    "L02_還是坐捷運吧！": {
+      "對話1": {
+        "生詞": ["約", "電腦展", "世貿展覽館", "對面", "直接", "不必", "換車", "線", "麻煩", "一點也不", "趕快", "班次"],
+        "語法": ["強烈否定：一點也不……", "建議選擇：還是……吧！", "副詞修飾：點（一點）"]
+      },
+      "文章1": {
+        "生詞": ["法國", "歐洲", "轉機", "機場", "巴士", "市區", "交通", "便利", "到處", "路線", "複雜", "悠遊卡", "輕輕鬆鬆", "東部", "海邊", "小島", "綠島", "東南邊", "搭", "船", "好好地"],
+        "語法": ["雙音節形容詞重疊", "程度否定：不太", "方位詞：部/邊"]
+      }
+    },
+    "L03_我的中文進步了": {
+      "對話1": {
+        "生詞": ["考", "考試", "準備", "聽寫", "容易", "小學", "漢字", "高中", "過", "才", "說話", "流利", "雖然", "環境", "同意", "報紙", "麵包", "演講", "想起來"],
+        "語法": ["經驗貌：過", "比預期慢/少：才", "轉折句：雖然……但是……", "方向補語（抽象）：起來"]
+      },
+      "文章1": {
+        "生詞": ["選", "作業", "練習", "半夜", "高興", "平常", "爬山", "認識", "聊天", "文化", "廣告", "了解", "生活"],
+        "語法": ["比預期晚：才", "強調地點：哪裡都……"]
+      }
+    },
+    "L04_恭喜！恭喜！": {
+      "對話1": {
+        "生詞": ["恭喜", "新娘", "參加", "婚禮", "西裝", "正式", "客人", "手", "照相機", "新郎", "站", "帥", "旗袍", "高貴", "座位"],
+        "語法": ["時間強調：才", "持續貌：著", "狀態評估：看起來"]
+      },
+      "文章1": {
+        "生詞": ["喜酒", "結婚", "日子", "親戚", "慶祝", "喜事", "請客", "紅包", "新人", "喜宴", "敬酒", "有說有笑", "不得了", "百年好合", "早生貴子", "換", "禮服", "糖", "離開", "祝福"],
+        "語法": ["雙音節形容詞/副詞重疊", "極度狀態：……得不得了", "持續動作伴隨另一動作：著……著……"]
+      }
+    },
+    "L05_我打算搬家": {
+      "對話1": {
+        "生詞": ["腳踏車", "正在", "網站", "資料", "搬家", "合約", "到期", "還好", "光線", "重要", "如果", "合適", "可惜", "放到", "兩邊", "願意", "開車", "存", "隨身碟", "慢慢來"],
+        "語法": ["進行貌：正在", "假設條件：如果/要是……就……", "處置句與結果補語：把……放在/存在……"]
+      },
+      "文章1": {
+        "生詞": ["相當", "自行車", "床", "桌子", "椅子", "家具", "而且", "吵", "生活費", "首爾", "低", "留", "討論", "社團", "活動", "失望", "放心"],
+        "語法": ["遞進與補充：除了……還……", "結果補語：找到"]
+      }
+    },
+    "L06_我想找一份打工的工作": {
+      "對話1": {
+        "生詞": ["主任", "介紹", "歲", "經驗", "談", "當", "助教", "上午", "禮拜", "除了", "語言", "暑假", "請教", "薪水", "算", "按照", "教授", "鐘點費", "份"],
+        "語法": ["順序與補充：除了……還……", "動詞重疊（緩和語氣）：談一談/試試", "基準介詞：按照"]
+      },
+      "文章1": {
+        "生詞": ["法律", "打工", "履歷表", "面談", "華僑", "辦公室", "談話", "情形", "適合", "說明", "然後", "發", "馬上", "答應", "順利"],
+        "語法": ["時量補語與持續貌（雙重「了」）", "心理與預期：沒想到……"]
+      }
+    },
+    "L07_垃圾車來了": {
+      "對話1": {
+        "生詞": ["垃圾車", "倒垃圾", "丟", "收", "以為", "汽水罐", "紙杯", "回收", "規定", "要不然", "皮包", "跑", "追", "有趣", "不壞", "怎麼辦"],
+        "語法": ["以為", "要不然"]
+      },
+      "文章1": {
+        "生詞": ["聊", "忽然", "聲音", "奇怪", "袋子", "輛", "地點", "保護", "分類", "利用", "瓶子", "塑膠杯", "資源回收桶", "城市", "進步"],
+        "語法": ["為了"]
+      }
+    },
+    "L08_忘不了的經驗": {
+      "對話1": {
+        "生詞": ["春假", "泰國", "特色", "比起來", "廟", "就像……一樣", "教堂", "極了", "潛水", "各種", "酸", "檸檬", "味道", "忘不了"],
+        "語法": ["跟……比起來", "極了", "可能補語：看得見/忘不了"]
+      },
+      "文章1": {
+        "生詞": ["鄉下", "巴黎", "氣氛", "鎮", "現代", "公寓", "馬路", "寬", "建築", "高雄市", "買得起", "熱得很", "熱情", "擠", "百貨公司", "越來越"],
+        "語法": ["可能補語：買得起/吃得到/買得到", "形容詞+得很", "越來越……"]
+      }
+    },
+    "L09_我想學太極拳": {
+      "對話1": {
+        "生詞": ["推", "體育館", "太極拳", "師父", "天分", "聽得懂", "動作", "輕", "腿", "起不來", "走不了", "學得下去", "興趣", "借"],
+        "語法": ["可能補語：聽得懂/聽不懂/起不來/走不了/學得下去"]
+      },
+      "文章1": {
+        "生詞": ["好處", "功夫", "抱怨", "公尺", "總是", "體力", "整天", "精神", "本來", "影響", "身體", "健康"],
+        "語法": ["本來", "一點都沒/不……"]
+      }
+    },
+    "L10_包餃子": {
+      "對話1": {
+        "生詞": ["脫鞋", "關門", "包餃子", "春捲", "泡菜", "看不出來", "飯廳", "坐得下", "洗", "水餃", "煮", "破", "餡兒", "扁", "材料", "道", "酸辣湯", "夠", "吃得飽", "吃得下", "吃光", "鍋子", "筷子"],
+        "語法": ["可能補語：坐得下/吃得飽/吃得下", "結果補語：破/光"]
+      },
+      "文章1": {
+        "生詞": ["趁", "餃子皮", "嚐", "做起來", "大白菜", "加", "鹽", "拌", "辣椒", "調味料", "玻璃", "壽司", "食物"],
+        "語法": ["趁", "V起來", "動詞重疊（洗一洗/拌一拌）"]
+      }
+    },
+    "L11_墾丁公園美極了": {
+      "對話1": {
+        "生詞": ["假期", "墾丁", "水上活動", "溫泉", "考慮", "順便", "湖", "日月潭", "原住民", "趟", "訂好", "錢包", "沙灘", "偷", "安全", "值得"],
+        "語法": ["順便", "量詞：趟", "結果補語：好", "被動句：被", "值得"]
+      },
+      "文章1": {
+        "生詞": ["學期假", "開心極了", "遍", "觀光客", "民宿", "運氣", "摩托車", "熱帶", "植物", "所有", "白天", "躺", "曬太陽", "黃昏", "條", "街", "啤酒", "愛上", "浪漫", "家鄉"],
+        "語法": ["動量補語：遍", "抽象結果補語：上"]
+      }
+    },
+    "L12_吃素對身體很好": {
+      "對話1": {
+        "生詞": ["素食", "速食", "麥當勞", "肉", "素", "漢堡", "變", "胖", "油膩", "好奇", "青菜", "瘦", "室友", "豬肉", "西方", "完全", "鹹", "炸", "烤", "沙拉"],
+        "語法": ["使役動詞：讓", "介詞：對……（不）好"]
+      },
+      "文章1": {
+        "生詞": ["聊起", "只要", "餐餐", "宗教", "關係", "薯條", "作法", "越……越……", "蒸", "有機食品", "地球", "汙染", "嚴重", "衛生", "營養", "瘦下來"],
+        "語法": ["條件句：只要……就……", "遞進與程度：越……越……", "趨向補語（抽象）：下來"]
+      }
+    },
+    "L13_你的手機呢？": {
+      "對話1": {
+        "生詞": ["低頭", "掉", "傳", "簡訊", "功能", "撿", "留下", "罵", "健身房", "班機", "訂位", "沒電", "充電", "糊塗"],
+        "語法": ["疑問詞+都（任指/全指）", "時間與狀態：正要……的時候"]
+      },
+      "文章1": {
+        "生詞": ["離不開", "比方說", "發生", "消息", "透過", "第一手", "節省", "急著", "檢查", "郵件", "立刻", "上傳", "不正常", "打招呼", "面對面"],
+        "語法": ["可能補語：離不開", "舉例：比方說", "介詞：透過"]
+      }
+    },
+    "L14_祝你一路順風": {
+      "對話1": {
+        "生詞": ["將來", "徵求", "教師", "認為", "畢業", "香港", "上海", "發展", "連……都……", "分公司", "不但……而且……", "實現", "捨不得", "招待", "研究所", "聚一聚"],
+        "語法": ["極限與強調：連……都/也……", "遞進複句：不但……而且……", "情感表達：捨不得"]
+      },
+      "文章1": {
+        "生詞": ["當時", "聲調", "發音", "準", "企業管理", "系", "經濟", "幫助", "有關", "語法", "研究", "教書", "方法", "加拿大", "目的", "國際關係", "翻譯", "外交人員", "充實", "專業", "能力"],
+        "語法": ["介詞：對……有幫助", "介詞：跟……有關"]
+      }
+    },
+    "L15_祝你新年快樂": {
+      "對話1": {
+        "生詞": ["年夜飯", "打擾", "過年", "圍爐", "除夕", "開開心心", "說不完", "睡著", "壓歲錢", "恭喜發財", "吉祥話", "年紀"],
+        "語法": ["可能補語：說不完/睡得著/拿得到", "結果補語：睡著"]
+      },
+      "文章1": {
+        "生詞": ["春節", "華人", "節日", "打掃", "春聯", "餘", "年糕", "步步高升", "橘子", "大吉大利", "守歲", "說法", "活", "平安", "鞭炮", "拜年"],
+        "語法": ["一年比一年……"]
+      }
+    }
+  }
+};
+
+function buildScopedWhitelist(db, targetBook, targetLesson, targetUnit) {
+  const learnedVocab = new Set();
+  const learnedGrammar = new Set();
+  let targetVocab = [];
+  let targetGrammar = [];
+  let reached = false;
+
+  for (const [book, lessons] of Object.entries(db)) {
+    for (const [lesson, units] of Object.entries(lessons)) {
+      for (const [unit, data] of Object.entries(units)) {
+        if (book === targetBook && lesson === targetLesson && unit === targetUnit) {
+          targetVocab = data["生詞"] || [];
+          targetGrammar = data["語法"] || [];
+          reached = true;
+          break;
+        }
+        (data["生詞"] || []).forEach(v => learnedVocab.add(v));
+        (data["語法"] || []).forEach(g => learnedGrammar.add(g));
+      }
+      if (reached) break;
+    }
+    if (reached) break;
+  }
+
+  return {
+    learnedVocab: Array.from(learnedVocab),
+    learnedGrammar: Array.from(learnedGrammar),
+    targetVocab,
+    targetGrammar
+  };
+}
+
+function initSelectors() {
+  const selBook = document.getElementById('selBook');
+  selBook.innerHTML = '';
+  Object.keys(DANGDAI_DB).forEach(book => {
+    const opt = document.createElement('option');
+    opt.value = book;
+    opt.textContent = book;
+    selBook.appendChild(opt);
+  });
+  selBook.value = "第一冊";
+  onBookChange();
+}
+
+function onBookChange() {
+  const book = document.getElementById('selBook').value;
+  const selLesson = document.getElementById('selLesson');
+  selLesson.innerHTML = '';
+  Object.keys(DANGDAI_DB[book]).forEach(lesson => {
+    const opt = document.createElement('option');
+    opt.value = lesson;
+    opt.textContent = lesson;
+    selLesson.appendChild(opt);
+  });
+  onLessonChange();
+}
+
+function onLessonChange() {
+  const book = document.getElementById('selBook').value;
+  const lesson = document.getElementById('selLesson').value;
+  const selUnit = document.getElementById('selUnit');
+  selUnit.innerHTML = '';
+  Object.keys(DANGDAI_DB[book][lesson]).forEach(unit => {
+    const opt = document.createElement('option');
+    opt.value = unit;
+    opt.textContent = unit;
+    selUnit.appendChild(opt);
+  });
+  onUnitChange();
+}
+
+function onUnitChange() {
+  const book = document.getElementById('selBook').value;
+  const lesson = document.getElementById('selLesson').value;
+  const unit = document.getElementById('selUnit').value;
+
+  const result = buildScopedWhitelist(DANGDAI_DB, book, lesson, unit);
+
+  document.getElementById('targetVocab').value = result.targetVocab.join('、');
+  document.getElementById('grammarPoint').value = result.targetGrammar.join(' ｜ ') || '無新增語法點（複習前課結構）';
+  document.getElementById('vocabWhitelist').value = JSON.stringify(result.learnedVocab);
+  document.getElementById('grammarWhitelist').value = JSON.stringify(result.learnedGrammar);
+
+  document.getElementById('statsBar').innerHTML = `
+    <span class="stat-pill primary">本單元目標生詞：${result.targetVocab.length}</span>
+    <span class="stat-pill primary">本單元目標語法：${result.targetGrammar.length}</span>
+    <span class="stat-pill">已學詞彙白名單：${result.learnedVocab.length} 詞</span>
+    <span class="stat-pill">已學語法白名單：${result.learnedGrammar.length} 項</span>
+  `;
+
+  generatePrompt();
+}
+
+function getCheckedValues(containerId) {
+  const checkboxes = document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked`);
+  return Array.from(checkboxes).map(cb => `- ${cb.value}`).join('\n');
+}
+
+function generatePrompt() {
+  const book = document.getElementById('selBook').value;
+  const lesson = document.getElementById('selLesson').value;
+  const unit = document.getElementById('selUnit').value;
+  const lessonMode = document.getElementById('lessonMode').options[document.getElementById('lessonMode').selectedIndex].text;
+  const proficiencyLevel = document.getElementById('proficiencyLevel').value;
+  const targetVocab = document.getElementById('targetVocab').value.trim();
+  const grammarPoint = document.getElementById('grammarPoint').value.trim();
+  const vocabWhitelist = document.getElementById('vocabWhitelist').value.trim();
+  const grammarWhitelist = document.getElementById('grammarWhitelist').value.trim();
+  const vocabRules = getCheckedValues('vocabRules');
+  const grammarTextRules = getCheckedValues('grammarTextRules');
+  const htmlControls = getCheckedValues('htmlControls');
+
+  const promptText = `# Role & Objective
+你是一位專精於「台灣對外華語教學法（TCSL）」與「前端互動數位教材設計」的資深設計師。
+請為我開發一份**可直接用於課堂實體投影教學、且具備動態導航與逐步揭示動畫的單一 HTML 互動簡報**。
+！核心哲學：簡報不是傳統教案的文字堆砌，而是「師生共享的視覺錨點」與「降低認知負荷的動態導航系統」。
+！篇幅彈性原則：本簡報的**投影片總頁數、每個生詞的循環頁數（2～4 頁）、每個語法點的 Micro-Circle 數量與例句篇幅**，請完全由你根據本單元的生詞／語法特性與下列講義原則自主判斷決定，切勿機械式硬湊頁數或無意義壓縮。
+
+---
+
+## 1. 教學單元設定與詞彙防超綱硬約束
+- **教材定位**：《當代中文課程》${book} — ${lesson}（${unit}）
+- **簡報模式**：${lessonMode}
+- **用字與例句等級上限**：所有文字難度必須 **≤ ${proficiencyLevel}**
+- **本單元目標生詞**：${targetVocab}
+- **本單元核心語法點**：${grammarPoint}
+- **允許使用的已學詞彙白名單 (JSON，僅含本單元以前之舊詞)**：
+\`\`\`json
+${vocabWhitelist}
+\`\`\`
+- **允許使用的已學語法白名單 (JSON)**：
+\`\`\`json
+${grammarWhitelist}
+\`\`\`
+- **【防超綱鐵則】**：所有例句、搭配詞、替換練習與對話，除目標生詞外，必須優先使用上述白名單內的舊知，嚴禁引入超綱新詞、書面語或成語。所有中文均使用 HTML \`<ruby>漢<rt>hàn</rt></ruby>\` 標註標準漢語拼音，並嚴格使用**台灣繁體中文**。
+
+---
+
+## 2. 生詞教學設計規約（Micro Learning Cycle）
+${vocabRules}
+
+---
+
+## 3. 語法點與課文綜合運用規約（Macro & Micro-Circle）
+${grammarTextRules}
+
+---
+
+## 4. HTML 互動架構、師生雙軌分離與教師終端控制權
+${htmlControls}
+- **【學生畫面潔淨度檢核（嚴格執行）】**：
+  - ❌ **禁止出現在學生主畫面**：任何「教師引導：請先問學生……」、「這裡放一張行事曆對比圖」、「此詞為組合類，A是材料B是東西」、「單一變項練習說明」等後設文字，以及任何數位語音／喇叭按鈕。
+  - ✅ **正確放置位置**：上述所有教學提示、提問腳本與圖片製作說明，一律寫入該頁對應的 \`<aside class="teacher-note" hidden>\` 或資料物件中，並透過控制列的【🧑‍🏫 教師提示 (N)】按鈕／鍵盤 \`N\` 鍵集中於浮動抽屜內顯示。
+
+---
+
+## 5. 交付規範
+1. 請輸出**完整、可獨立運行的單一 HTML 檔案**（內嵌所有 CSS 與 Vanilla JS，零外部 CDN，無 TTS 語音或 MP3 播放按鈕）。
+2. 請採用適合日光燈教室投影的高對比淺色系（如淺米白底配深墨綠與暖橘強調色），字級清晰、行高寬鬆（\`line-height: 1.75\`）。
+3. 教師備忘錄抽屜（Teacher Notes Drawer）預設必須為**關閉／隱藏狀態**，確保學生第一眼只看到最純淨的學習目標。
+4. 進入「教師修訂模式」時，漢字、\`<rt>\` 拼音、解釋／翻譯、例句與教師提示語皆須支援點擊直接編輯並加上虛線視覺框線，避免誤刪標籤。
+5. **嚴禁省略任何程式碼**，確保我儲存為 \`.html\` 後雙擊即可直接進教室上課，並能使用「教師修訂模式」微調後匯出新檔。`;
+
+  document.getElementById('promptOutput').textContent = promptText;
+}
+
+function copyPrompt() {
+  const text = document.getElementById('promptOutput').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✅ 已複製 Prompt';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = '複製 Prompt';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+
+initSelectors();
+</script>
+
+</body>
+</html>
