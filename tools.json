@@ -8,6 +8,11 @@
     "name": "華語教學HTML簡報成器 v4.4",
     "category": "教學簡報",
     "url": "./HTML 簡報 Prompt 生成器.html"
+  }, 
+  {
+    "name": "Google AI Searcch Prompt",
+    "category": "教學簡報",
+    "url": "./Google_AI_Searcch_Prompt.html"
   },
   {
     "name": "NotebookLM 簡報 Prompt Generator",
