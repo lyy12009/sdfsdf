@@ -8,7 +8,7 @@
     "name": "華語教學HTML簡報成器 v4.4",
     "category": "教學簡報",
     "url": "./HTML 簡報 Prompt 生成器.html"
-  }, 
+  },
   {
     "name": "Google AI Searcch Prompt",
     "category": "聖經簡報",
@@ -98,5 +98,10 @@
     "name": "主題課與當代華語簡報產生器",
     "category": "教學簡報",
     "url": "https://lyy12009.github.io/dangdai_index/"
+  },
+  {
+    "name": "華語例句 AI 短影片 Prompt 產生器",
+    "category": "影片生成",
+    "url": "https://lyy12009.github.io/video_teaching/"
   }
 ]
