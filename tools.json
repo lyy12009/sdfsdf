@@ -8,5 +8,10 @@
     "name": "華語教學HTML簡報成器",
     "category": "教學簡報",
     "url": "./HTML 簡報 Prompt 生成器.html"
+  },
+  {
+    "name": "NotebookLM 簡報 Prompt Generator",
+    "category": "聖經簡報",
+    "url": "./NotebookLM_Sermon_Prompt_Generator_v2.1.html"
   }
 ]
