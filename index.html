@@ -1,1 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Prompt 互動工具庫</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 60px;
+    }
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    h1 { font-size: 1.4rem; font-weight: 700; color: var(--text); }
+    .subtitle { font-size: 0.85rem; color: var(--text-muted); }
+    .btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text);
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-weight: 500;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+    }
+    .btn-danger:hover { background: #fef2f2; }
+    .container {
+      max-width: 1100px;
+      margin: 24px auto;
+      padding: 0 24px;
+    }
+    /* 管理面板 */
+    #adminPanel {
+      display: none;
+      background: var(--card-bg);
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 24px;
+      margin-bottom: 28px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+    .panel-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--text-muted);
+    }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+    .upload-box {
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+      background: #f8fafc;
+      margin-bottom: 16px;
+    }
+    #pendingList {
+      margin-top: 12px;
+      text-align: left;
+    }
+    .pending-item {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: #fff;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .pending-item input, .pending-item select {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 0.85rem;
+    }
+    .pending-item .title-input { flex: 1; min-width: 180px; }
+    .status-msg {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--primary);
+    }
+    /* 篩選與卡片區 */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .filter-btn {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+    }
+    .card-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #eff6ff;
+      color: var(--primary);
+      margin-bottom: 10px;
+      align-self: flex-start;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .card-file {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      word-break: break-all;
+    }
+    .card-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .open-link {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      background: var(--primary);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .open-link:hover { background: var(--primary-hover); }
+  </style>
+</head>
+<body>
 
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>AI Prompt 互動工具庫</h1>
+      <div class="subtitle">單頁式提示詞生成器與教學輔助工具集</div>
+    </div>
+    <button class="btn" onclick="toggleAdmin()">⚙️ 管理 / 上傳工具</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- 隱藏管理面板 -->
+  <div id="adminPanel">
+    <div class="panel-title">
+      <span>📤 上傳與管理 HTML 工具</span>
+      <button class="btn" style="font-size:0.8rem; padding:4px 10px;" onclick="saveConfig()">儲存連線設定</button>
+    </div>
+    
+    <div class="grid-2">
+      <div class="form-group">
+        <label>GitHub 帳號 (Owner)</label>
+        <input type="text" id="ghOwner" placeholder="例如：wang-teacher">
+      </div>
+      <div class="form-group">
+        <label>倉庫名稱 (Repo)</label>
+        <input type="text" id="ghRepo" placeholder="例如：prompt-tools">
+      </div>
+      <div class="form-group">
+        <label>分支名稱 (Branch)</label>
+        <input type="text" id="ghBranch" value="main">
+      </div>
+      <div class="form-group">
+        <label>Fine-grained Token (僅存於本機瀏覽器)</label>
+        <input type="password" id="ghToken" placeholder="github_pat_...">
+      </div>
+    </div>
+
+    <div class="upload-box">
+      <p style="margin-bottom:10px; font-size:0.95rem;">選擇一個或多個本機 <strong>.html</strong> 檔案（支援批次上傳）</p>
+      <input type="file" id="fileInput" accept=".html,.htm" multiple onchange="handleFileSelect(event)">
+      <div id="pendingList"></div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span id="statusMsg" class="status-msg"></span>
+      <button class="btn btn-primary" id="uploadBtn" onclick="batchUpload()" style="display:none;">🚀 確認上傳並更新首頁</button>
+    </div>
+  </div>
+
+  <!-- 分類篩選列 -->
+  <div class="filter-bar" id="filterBar"></div>
+
+  <!-- 工具卡片顯示區 -->
+  <div class="cards-grid" id="cardsGrid">
+    <p style="color:var(--text-muted);">載入工具清單中...</p>
+  </div>
+</div>
+
+<script>
+  // 預設分類選項（可依需求自行增減）
+  const CATEGORIES = ["華語教學", "歷史研究", "聖經研讀", "通用工具"];
+  
+  let toolsData = [];
+  let currentCategory = "全部";
+  let pendingFiles = [];
+
+  // 初始化載入
+  window.addEventListener("DOMContentLoaded", () => {
+    loadConfig();
+    fetchToolsList();
+  });
+
+  // 切換管理面板
+  function toggleAdmin() {
+    const panel = document.getElementById("adminPanel");
+    const isHidden = panel.style.display === "none" || panel.style.display === "";
+    panel.style.display = isHidden ? "block" : "none";
+    renderCards(); // 重新渲染以顯示/隱藏刪除按鈕
+  }
+
+  // 儲存與讀取 GitHub 設定
+  function saveConfig() {
+    const config = {
+      owner: document.getElementById("ghOwner").value.trim(),
+      repo: document.getElementById("ghRepo").value.trim(),
+      branch: document.getElementById("ghBranch").value.trim() || "main",
+      token: document.getElementById("ghToken").value.trim()
+    };
+    localStorage.setItem("gh_portal_config", JSON.stringify(config));
+    setStatus("✅ 設定已儲存於此瀏覽器！");
+  }
+
+  function loadConfig() {
+    const saved = localStorage.getItem("gh_portal_config");
+    if (saved) {
+      const config = JSON.parse(saved);
+      document.getElementById("ghOwner").value = config.owner || "";
+      document.getElementById("ghRepo").value = config.repo || "";
+      document.getElementById("ghBranch").value = config.branch || "main";
+      document.getElementById("ghToken").value = config.token || "";
+    } else {
+      // 自動從 GitHub Pages 網址推測帳號與倉庫名稱
+      const host = window.location.hostname;
+      if (host.endsWith("github.io")) {
+        document.getElementById("ghOwner").value = host.split(".")[0];
+        const pathParts = window.location.pathname.split("/").filter(Boolean);
+        if (pathParts.length > 0) {
+          document.getElementById("ghRepo").value = pathParts[0];
+        }
+      }
+    }
+  }
+
+  function getConfig() {
+    return {
+      owner: document.getElementById("ghOwner").value.trim(),
+      repo: document.getElementById("ghRepo").value.trim(),
+      branch: document.getElementById("ghBranch").value.trim() || "main",
+      token: document.getElementById("ghToken").value.trim()
+    };
+  }
+
+  function setStatus(msg, isError = false) {
+    const el = document.getElementById("statusMsg");
+el.style.color = isError ? "var(--danger)" : "var(--primary)";
+el.textContent = msg;
+}
+// 讀取 tools.json 清單
+async function fetchToolsList() {
+try {
+// 加上時間戳避免瀏覽器快取舊清單
+const res = await fetch(./tools.json?t=${Date.now()});
+if (res.ok) {
+toolsData = await res.json();
+} else {
+toolsData = [];
+}
+} catch (e) {
+toolsData = [];
+}
+renderFilters();
+renderCards();
+}
+// 渲染分類按鈕
+function renderFilters() {
+const bar = document.getElementById("filterBar");
+const allCats = ["全部", ...CATEGORIES];
+bar.innerHTML = allCats.map(cat => <button class="filter-btn ${currentCategory === cat ? 'active' : ''}"  onclick="selectCategory('${cat}')">${cat}</button>).join("");
+}
+function selectCategory(cat) {
+currentCategory = cat;
+renderFilters();
+renderCards();
+}
+// 渲染工具卡片
+function renderCards() {
+const grid = document.getElementById("cardsGrid");
+const isAdmin = document.getElementById("adminPanel").style.display === "block";
+const filtered = currentCategory === "全部"
+? toolsData
+: toolsData.filter(t => t.category === currentCategory);
+if (filtered.length === 0) {
+grid.innerHTML = <p style="color:var(--text-muted);">目前此分類尚無工具，請點擊右上角「管理 / 上傳工具」新增。</p>;
+return;
+}
+grid.innerHTML = filtered.map((tool, index) => <div class="card"> <div> <span class="card-tag">${escapeHtml(tool.category)}</span> <div class="card-title">${escapeHtml(tool.title)}</div> <div class="card-file">📄 ${escapeHtml(tool.path)}</div> </div> <div class="card-actions"> <a href="./${encodeURI(tool.path)}" target="_blank" class="open-link">開啟工具 ↗</a> ${isAdmin ?刪除: ''} </div> </div>).join("");
+}
+// 處理本機檔案選取
+function handleFileSelect(event) {
+const files = Array.from(event.target.files);
+if (!files.length) return;
+pendingFiles = files.map(file => ({
+file: file,
+// 預設以去除副檔名的檔名作為工具標題
+title: file.name.replace(/.(html|htm)$/i, ""),
+category: CATEGORIES[0],
+// 統一存放在 tools/ 資料夾下避免根目錄雜亂
+targetPath: tools/${file.name}
+}));
+renderPendingList();
+}
+function renderPendingList() {
+const listEl = document.getElementById("pendingList");
+const uploadBtn = document.getElementById("uploadBtn");
+if (pendingFiles.length === 0) {
+listEl.innerHTML = "";
+uploadBtn.style.display = "none";
+return;
+}
+uploadBtn.style.display = "inline-block";
+listEl.innerHTML = pendingFiles.map((item, idx) => <div class="pending-item"> <span style="font-size:0.85rem; color:var(--text-muted);">${escapeHtml(item.file.name)}</span> <input type="text" class="title-input" value="${escapeHtml(item.title)}"  placeholder="顯示名稱" onchange="pendingFiles[${idx}].title = this.value"> <select onchange="pendingFiles[${idx}].category = this.value"> ${CATEGORIES.map(c =>${c}).join("")} </select> </div> ).join("");
+}
+// 批次上傳至 GitHub
+async function batchUpload() {
+const cfg = getConfig();
+if (!cfg.owner || !cfg.repo || !cfg.token) {
+setStatus("❌ 請先填寫完整的 GitHub 帳號、倉庫名稱與 Token！", true);
+return;
+}
+saveConfig();
+const btn = document.getElementById("uploadBtn");
+btn.disabled = true;
+try {
+for (let i = 0; i < pendingFiles.length; i++) {
+const item = pendingFiles[i];
+setStatus(⏳ 正在上傳 (${i + 1}/${pendingFiles.length})：${item.file.name}...);
+const textContent = await item.file.text();
+const base64Content = utf8ToBase64(textContent);
+// 檢查檔案是否已存在以取得 sha（支援同名覆蓋更新）
+const existingSha = await getFileSha(cfg, item.targetPath);
+await putGitHubFile(cfg, item.targetPath, base64Content, Upload ${item.file.name}, existingSha);
+// 更新本地清單陣列（若已存在同路徑則更新，否則新增）
+const existIdx = toolsData.findIndex(t => t.path === item.targetPath);
+const newEntry = {
+title: item.title.trim() || item.file.name,
+category: item.category,
+path: item.targetPath,
+updatedAt: new Date().toISOString().split("T")[0]
+};
+if (existIdx >= 0) {
+toolsData[existIdx] = newEntry;
+} else {
+toolsData.unshift(newEntry);
+}
+}
+setStatus("⏳ 正在更新首頁工具清單 (tools.json)...");
+const jsonSha = await getFileSha(cfg, "tools.json");
+const jsonBase64 = utf8ToBase64(JSON.stringify(toolsData, null, 2));
+await putGitHubFile(cfg, "tools.json", jsonBase64, "Update tools.json", jsonSha);
+pendingFiles = [];
+document.getElementById("fileInput").value = "";
+renderPendingList();
+renderCards();
+setStatus("✅ 全部上傳完成！GitHub Pages 約需 30 秒完成背景部署，新連結即可生效。");
+} catch (err) {
+setStatus(❌ 上傳失敗：${err.message}, true);
+} finally {
+btn.disabled = false;
+}
+}
+// 刪除工具
+async function deleteTool(targetPath) {
+if (!confirm(確定要從網站與 GitHub 倉庫中刪除「${targetPath}」嗎？)) return;
+const cfg = getConfig();
+if (!cfg.owner || !cfg.repo || !cfg.token) {
+setStatus("❌ 請先填寫 GitHub 連線設定與 Token！", true);
+return;
+}
+try {
+setStatus(⏳ 正在刪除 ${targetPath}...);
+const fileSha = await getFileSha(cfg, targetPath);
+if (fileSha) {
+await deleteGitHubFile(cfg, targetPath, Delete ${targetPath}, fileSha);
+}
+toolsData = toolsData.filter(t => t.path !== targetPath);
+const jsonSha = await getFileSha(cfg, "tools.json");
+const jsonBase64 = utf8ToBase64(JSON.stringify(toolsData, null, 2));
+await putGitHubFile(cfg, "tools.json", jsonBase64, "Update tools.json after deletion", jsonSha);
+renderCards();
+setStatus("✅ 工具已刪除並更新清單！");
+} catch (err) {
+setStatus(❌ 刪除失敗：${err.message}, true);
+}
+}
+// GitHub API 輔助函式
+async function getFileSha(cfg, path) {
+const url = https://github.com{cfg.owner}/${cfg.repo}/contents/${encodeURI(path)}?ref=${cfg.branch};
+const res = await fetch(url, {
+headers: {
+"Authorization": Bearer ${cfg.token},
+"Accept": "application/vnd.github+json"
+}
+});
+if (res.ok) {
+const data = await res.json();
+return data.sha;
+}
+return null;
+}
+async function putGitHubFile(cfg, path, base64Content, message, sha = null) {
+const url = https://github.com{cfg.owner}/${cfg.repo}/contents/${encodeURI(path)};
+const body = {
+message: message,
+content: base64Content,
+branch: cfg.branch
+};
+if (sha) body.sha = sha;
+const res = await fetch(url, {
+method: "PUT",
+headers: {
+"Authorization": Bearer ${cfg.token},
+"Accept": "application/vnd.github+json",
+"Content-Type": "application/json"
+},
+body: JSON.stringify(body)
+});
+if (!res.ok) {
+const errData = await res.json();
+throw new Error(errData.message || HTTP ${res.status});
+}
+}
+async function deleteGitHubFile(cfg, path, message, sha) {
+const url = https://github.com{cfg.owner}/${cfg.repo}/contents/${encodeURI(path)};
+const res = await fetch(url, {
+method: "DELETE",
+headers: {
+"Authorization": Bearer ${cfg.token},
+"Accept": "application/vnd.github+json",
+"Content-Type": "application/json"
+},
+body: JSON.stringify({
+message: message,
+sha: sha,
+branch: cfg.branch
+})
+});
+if (!res.ok) {
+const errData = await res.json();
+throw new Error(errData.message || HTTP ${res.status});
+}
+}
+// 支援中文字元的 UTF-8 轉 Base64
+function utf8ToBase64(str) {
+const bytes = new TextEncoder().encode(str);
+let binString = "";
+for (let i = 0; i < bytes.byteLength; i++) {
+binString += String.fromCharCode(bytes[i]);
+}
+return btoa(binString);
+}
+function escapeHtml(str) {
+return String(str)
+.replace(/&/g, "&")
+.replace(/</g, "<")
+.replace(/>/g, ">")
+.replace(/"/g, """);
+}
+---
+
+### 三、日常使用方式與內建貼心設計
+* **自動收納路徑**：所有上傳的 HTML 都會自動存進倉庫的 `tools/` 子資料夾，避免根目錄檔案過多，同時維持獨立分享網址（例如 `https://帳號.github.io/prompt-tools/tools/檔名.html`）。
+* **同名覆蓋更新**：若修改了某個本機 HTML 工具，只要用原本的檔名重新上傳一次，程式會自動偵測並覆蓋舊版檔案，網址保持不變。
+* **自訂分類標籤**：只要修改程式碼中 `const CATEGORIES = ["華語教學", "歷史研究", "聖經研讀", "通用工具"];` 這一行，即可隨時增減分類按鈕。
+
+<FollowUp>
+若需要進一步調整首頁功能，可以告訴我：
+* 需要修改的**預設分類名稱**或**首頁標題**
+* 是否需要增加**關鍵字搜尋框**或**工具簡介說明欄位**
+</FollowUp>
+  
