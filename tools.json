@@ -48,5 +48,10 @@
     "name": "華語教學簡報 PPTX 可視化生成與校對系統",
     "category": "教學簡報",
     "url": "https://dangdaiteachingslide-aanf6cxbuynn3ehfmzw5xt.streamlit.app/"
+  },
+  {
+    "name": "高複現華語閱讀文本",
+    "category": "華語教學",
+    "url": "https://readingparallel-n9udbbgbhqgvs5slhb4sos.streamlit.app/"
   }
 ]
