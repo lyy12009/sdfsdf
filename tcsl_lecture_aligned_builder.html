@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>華語教學 HTML 簡報 Prompt 生成器 v4.5（彈性篇幅＋漢字拼音解釋同步修訂版）</title>
+  <title>華語教學 HTML 簡報 Prompt 生成器 v4.7（預設最大化投影＋中央獨立縮放版）</title>
   <style>
     :root {
       --bg-app: #f8fafc;
@@ -265,7 +265,7 @@
 
 <header>
   <div>
-    <h1>🇹🇼 華語教學 HTML 簡報 Prompt 生成器 v4.5</h1>
+    <h1>🇹🇼 華語教學 HTML 簡報 Prompt 生成器 v4.7</h1>
     <div class="subtitle">純課堂無語音版：依講義與詞彙／語法特性彈性決定頁數與數量 ＋ 漢字、拼音、解釋可獨立修訂匯出</div>
   </div>
 </header>
@@ -398,8 +398,8 @@
           <div><strong>⭐ 內建「漢字／拼音／解釋／教師提示」獨立虛線框編輯 ＋ 一鍵匯出新 HTML</strong></div>
         </label>
         <label class="checkbox-item">
-          <input type="checkbox" value="【動態導航與鷹架控制列】提供四大教學階段（準備／發展／綜合／評量）快速跳轉導航列、鍵盤方向鍵分鏡切換、以及一鍵【隱藏/顯示拼音】、【隱藏/顯示翻譯】、【點擊逐步揭示 (Step Reveal)】與【字體放大 A+/A-】。（本簡報供課堂實體教學使用，嚴禁加入任何 TTS 語音或喇叭播放按鈕，發音與領讀完全由教師現場帶領）" checked onchange="generatePrompt()">
-          <div><strong>動態導航列 ＋ 一鍵拆鷹架（隱藏拼音/翻譯）＋ 逐步揭示 ＋ 字體放大</strong></div>
+          <input type="checkbox" value="【動態導航與鷹架控制列】提供四大教學階段（準備／發展／綜合／評量）快速跳轉導航列、鍵盤方向鍵分鏡切換、以及一鍵【隱藏/顯示拼音】、【隱藏/顯示翻譯】、【點擊逐步揭示 (Step Reveal)】與【投影區縮放 A+/A-】（預設 100% 已為最大適配；中央投影框與全部教學內容同步等比例縮放，上下選單及操作按鈕保持原有尺寸）。（本簡報供課堂實體教學使用，嚴禁加入任何 TTS 語音或喇叭播放按鈕，發音與領讀完全由教師現場帶領）" checked onchange="generatePrompt()">
+          <div><strong>動態導航列 ＋ 一鍵拆鷹架（隱藏拼音/翻譯）＋ 逐步揭示 ＋ 中央投影框同步縮放（上下選單固定）</strong></div>
         </label>
         <label class="checkbox-item">
           <input type="checkbox" value="【本地影音掛載＋零 CDN 離線單一檔】在圖片/影片區塊提供「載入本機圖檔/MP4」按鈕（URL.createObjectURL 即時預覽，全螢幕時隱藏上傳按鈕）。全檔採純原生 HTML5/CSS3/Vanilla JS，零外部 CDN 依賴。" checked onchange="generatePrompt()">
@@ -413,7 +413,7 @@
   <!-- Right: Output -->
   <div class="output-panel">
     <div class="output-header">
-      <h2>📋 講義對齊版 HTML 簡報 Prompt (v4.5)</h2>
+      <h2>📋 講義對齊版 HTML 簡報 Prompt (v4.7)</h2>
       <button class="btn-copy" id="copyBtn" onclick="copyPrompt()">複製 Prompt</button>
     </div>
     <div class="prompt-preview" id="promptOutput"></div>
@@ -879,6 +879,13 @@ ${grammarTextRules}
 
 ## 4. HTML 互動架構、師生雙軌分離與教師終端控制權
 ${htmlControls}
+- **【投影版面：預設最大化（所有簡報必須實作，不受 A+/A- 勾選狀態影響）】**：以一般 PowerPoint 16:9 投影片播放模式為準，不可做成置於網頁中央的小卡片。第一次開啟、每次切換投影片及視窗尺寸變化時，中央投影框在預設 100% 就必須使用上下控制列之間的最大可用空間；不要等使用者按 A+ 才變大。所有投影片（包括只有一個生詞、圖片或短句的頁面）使用同樣大小的外框，不得依文字多寡縮小外框。背景及投影框內留白也屬投影片的一部分。
+  - 版面採三列 grid 或 flex column：整個應用程式高度 100dvh（可提供 100vh fallback）、body margin: 0；上方導航與下方控制列各自只占必要高度，中間採 minmax(0,1fr) 或 flex:1; min-height:0。中央 viewport 充滿剩餘寬高，外側不設大面積留白、固定窄 max-width 或額外頁面標題。教師備忘錄以預設隱藏的浮動抽屜呈現，不參與中央尺寸計算。
+  - 中央 stage 採固定設計畫布 1600×900（16:9，box-sizing: border-box），所有投影片背景、邊框、漢字、拼音、解釋、圖片與公式都位於同一個畫布；以課堂投影可讀性設計字級、圖像及內部留白。每頁內容須在 100% 完整可見，內容太多時應依教學步驟拆頁，而非縮小整張投影片或使用過小文字。
+  - 以 ResizeObserver 監聽中央 viewport 尺寸，使用實際可用寬 W、高 H（扣除少量必要內距）計算 fitScale = Math.min(W / 1600, H / 900)。不得將 fitScale 上限鎖定為 1，亦不得把投影片設成固定小尺寸或使用 max-width: 100% 抵銷縮放。100% 定義為當前視窗最大適配大小，而非原始像素尺寸；畫布保持 16:9，僅允許因螢幕比例不同而自然產生的上下或左右留白，不強行拉伸。全螢幕與視窗改變時重新計算最大適配比例。
+- **【A+/A-：在最大適配基準上額外縮放（啟用此功能時必須實作）】**：另設 userZoom，初始值 1；實際縮放為 fitScale * userZoom，只套用至中央 stage（例如 stage.style.zoom = fitScale * userZoom；亦可使用 transform: scale 並同步設定外層占位寬高）。外框、文字、拼音、圖像、留白同時等比例縮放；絕不可修改 html、body、根字級或包含上下 menu 的父容器，也不可只修改文字 font-size。上下 menu、按鈕、頁碼及教師提示抽屜均保持原本大小與位置。
+  - A+ / A- 每次調整 10 個百分點，範圍 70%～200%，顯示相對於最大適配的百分比，提供 100% 一鍵還原。切換投影片時保留 userZoom；預設初始比例永遠為 100%。中央 viewport 使用 overflow: auto；縮放後畫布小於 viewport 時置中，大於 viewport 時必須可捲至四邊（可用最小尺寸為 viewport、實際尺寸為縮放後畫布的內層 wrapper 避免置中造成負座標）。超出範圍僅中央捲動，不得遮住上下控制列或自動縮回。逐步揭示、拼音／翻譯切換、教師修訂、圖片掛載及全螢幕均須維持正常功能。
+  - 驗收：在 1920×1080 及 1366×768 視窗，首次開啟的中央 16:9 投影片應已盡可能大，至少有一個方向貼近中央可用邊界；短句頁與多內容頁外框同尺寸，且 100% 不需捲動即可看完整張。切頁不改變外框大小；按 A+ 兩次後，投影框及文字同步變大，上下選單 computed font-size、按鈕尺寸及控制列高度維持不變；按 100% 回到最大適配，調整視窗或進入全螢幕時仍維持適配規則。
 - **【學生畫面潔淨度檢核（嚴格執行）】**：
   - ❌ **禁止出現在學生主畫面**：任何「教師引導：請先問學生……」、「這裡放一張行事曆對比圖」、「此詞為組合類，A是材料B是東西」、「單一變項練習說明」等後設文字，以及任何數位語音／喇叭按鈕。
   - ✅ **正確放置位置**：上述所有教學提示、提問腳本與圖片製作說明，一律寫入該頁對應的 \`<aside class="teacher-note" hidden>\` 或資料物件中，並透過控制列的【🧑‍🏫 教師提示 (N)】按鈕／鍵盤 \`N\` 鍵集中於浮動抽屜內顯示。
